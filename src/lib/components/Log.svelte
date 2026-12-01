@@ -40,6 +40,11 @@
     return Object.entries(e.changes.stock ?? {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   }
 
+  // Honigtank der Imkerei (Honig, der noch nicht ins Regal abgefüllt ist), ebenso sortiert
+  function tankList(changes) {
+    return Object.entries(changes?.honeyTank ?? {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  }
+
   function key(e) {
     return `${e.source}:${e.time}`;
   }
@@ -263,6 +268,14 @@
               {#if stock.length > STOCK_PREVIEW && !open}
                 <span class="more">+{fmt(stock.length - STOCK_PREVIEW)} weitere</span>
               {/if}
+              {#each tankList(e.changes) as [name, delta] (name)}
+                <span
+                  class="chip"
+                  class:plus={delta > 0}
+                  class:minus={delta < 0}
+                  title={compareTitle(e, `Honigtank ${name} (noch nicht abgefüllt)`)}>🍯 {fmtDelta(delta)} {name}</span
+                >
+              {/each}
             </div>
             {#if open && e.steps?.length}
               <!-- je Schritt: was sich geändert hat und was der Bot dabei gemeldet hat -->
@@ -285,6 +298,11 @@
                       {#if s.changes?.coins}<span class="chip">🪙 {fmtDelta(s.changes.coins)}</span>{/if}
                       {#each Object.entries(s.changes?.stock ?? {}) as [name, delta] (name)}
                         <span class="chip" class:plus={delta > 0} class:minus={delta < 0}>{fmtDelta(delta)} {name}</span>
+                      {/each}
+                      {#each tankList(s.changes) as [name, delta] (name)}
+                        <span class="chip" class:plus={delta > 0} class:minus={delta < 0} title="Honigtank"
+                          >🍯 {fmtDelta(delta)} {name}</span
+                        >
                       {/each}
                       {#if s.error}<span class="chip warn" title={s.error}>⚠ fehlgeschlagen</span>{/if}
                     </div>
