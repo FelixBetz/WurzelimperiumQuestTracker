@@ -3,7 +3,11 @@
   // Hover: Fadenkreuz mit Punkt und Tooltip am nächsten Tag.
   // projection (optional): { date, value, label }: gestrichelte Verlängerung vom letzten Punkt bis zu einem Ziel,
   // dazu eine Ziellinie mit Beschriftung (z. B. Punkte fürs nächste Level).
-  let { points, title, format, projection = null } = $props();
+  // average (optional): Tage für einen gleitenden Mittelwert als zweite Linie; jeder Punkt mittelt die Werte der
+  // letzten average Kalendertage. Die Linie beginnt erst, wenn so viele Tage vorliegen.
+  let { points, title, format, projection = null, average = 0 } = $props();
+
+  const DAY = 86_400_000;
 
   // Etwa die gezeichnete Breite, damit die Schrift im SVG ungefähr in Originalgröße erscheint.
   const W = 800;
@@ -29,7 +33,12 @@
     y1 += pad;
     const sx = (x) => PAD.left + ((x - x0) / (x1 - x0 || 1)) * (W - PAD.left - PAD.right);
     const sy = (y) => PAD.top + (1 - (y - y0) / (y1 - y0)) * (H - PAD.top - PAD.bottom);
-    const pts = points.map((p, i) => ({ ...p, px: sx(xs[i]), py: sy(p.value) }));
+    const pts = points.map((p, i) => {
+      const from = xs[i] - (average - 1) * DAY;
+      const window = average && from >= x0 ? points.filter((_, j) => xs[j] >= from && xs[j] <= xs[i]) : [];
+      const avg = window.length ? window.reduce((sum, q) => sum + q.value, 0) / window.length : null;
+      return { ...p, avg, px: sx(xs[i]), py: sy(p.value), ay: avg == null ? null : sy(avg) };
+    });
     const ticks = [0, 0.5, 1].map((t) => y0 + pad + t * (y1 - y0 - 2 * pad));
     const proj = projection ? { px: sx(px), py: sy(projection.value) } : null;
     return {
@@ -37,6 +46,7 @@
       proj,
       ticks: ticks.map((v) => ({ v, py: sy(v) })),
       line: pts.map((p) => `${p.px},${p.py}`).join(' '),
+      avgLine: pts.filter((p) => p.ay != null).map((p) => `${p.px},${p.ay}`).join(' '),
     };
   });
 
@@ -52,7 +62,10 @@
 </script>
 
 <figure class="chart">
-  <figcaption>{title}</figcaption>
+  <figcaption>
+    {title}
+    {#if geom.avgLine}<span class="legend"><span class="swatch"></span>Mittel über {average} Tage</span>{/if}
+  </figcaption>
   <div class="wrap">
     <svg
       viewBox="0 0 {W} {H}"
@@ -74,6 +87,9 @@
         <line class="proj" x1={last.px} y1={last.py} x2={geom.proj.px} y2={geom.proj.py} />
         <circle class="pdot" cx={geom.proj.px} cy={geom.proj.py} r="4" />
       {/if}
+      {#if geom.avgLine}
+        <polyline class="avg" points={geom.avgLine} />
+      {/if}
       <polyline class="line" points={geom.line} />
       {#if hover}
         <line class="cross" x1={hover.px} x2={hover.px} y1={PAD.top} y2={H - PAD.bottom} />
@@ -89,6 +105,7 @@
       <div class="tip" style:left="{(hover.px / W) * 100}%">
         <span class="tdate">{new Date(hover.date).toLocaleDateString('de-DE')}</span>
         <span class="tval">{format(hover.value)}</span>
+        {#if hover.avg != null}<span class="tavg">Mittel {average} Tage: {format(hover.avg)}</span>{/if}
       </div>
     {/if}
   </div>
@@ -134,6 +151,31 @@
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  .avg {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .legend {
+    margin-left: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+  .swatch {
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    margin-right: 0.3rem;
+    vertical-align: middle;
+    background: var(--muted);
+  }
+  .tavg {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
   .proj {
     stroke: var(--accent);

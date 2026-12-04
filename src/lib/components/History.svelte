@@ -25,7 +25,7 @@
   // Drei Kennzahlen mit eigener Achse statt einer Grafik mit zwei Skalen.
   const METRICS = [
     { title: 'Quests erledigt', value: questsDone, format: (v) => fmt(Math.round(v)) },
-    { title: 'Wurzeltaler', value: (d) => d.money, format: (v) => fmtCompact(v) },
+    { title: 'Wurzeltaler', value: (d) => d.money, format: (v) => fmtCompact(v), average: 7 },
     { title: 'Punkte', value: (d) => d.points, format: (v) => fmtCompact(v) },
   ];
 
@@ -71,6 +71,7 @@
             points={points(m)}
             title={m.title}
             format={m.format}
+            average={m.average ?? 0}
             projection={m.title === 'Punkte' && $settings.showForecast ? projection : null}
           />
         {/if}
