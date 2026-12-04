@@ -96,6 +96,8 @@
     boosted: '✨',
     scissorsBought: '🛒',
     wimpsDeclined: '🙅',
+    wimpsServed: '🤝',
+    seasonRewards: '🎟',
     problem: '⚠',
   };
 
@@ -115,6 +117,7 @@
     bonuses: ['🎁', 'Boni'],
     bonsai: ['🌳', 'Bonsai'],
     infinity: ['♾', 'Infinity-Quest'],
+    seasonpass: ['🎟', 'Saisonale Reise'],
     minigames: ['🎲', 'Minispiele'],
     boosters: ['✨', 'Wachstums-Dekos'],
   };
@@ -153,6 +156,7 @@
       st.boosters != null ? `Wachstums-Dekos ${st.boosters ? 'an' : 'aus'}` : null,
       st.infinityLimit != null ? `Infinity ab ${fmt(st.infinityLimit)} wT` : null,
       st.wimpDeclineAbove > 0 ? `Wimps über ${fmt(st.wimpDeclineAbove)} wT ablehnen` : null,
+      st.seasonPass === false ? 'Saisonale Reise aus' : null,
       st.bonsaiCutLevel != null ? `Bonsai-Stufe ${st.bonsaiCutLevel} (${(st.bonsaiPrices ?? []).join(', ')})` : null,
     ]
       .filter(Boolean)
@@ -185,6 +189,8 @@
     if (a.boosted) add('boosted', `${n(a.boosted)} Deko${a.boosted > 1 ? 's' : ''}`, 'Wachstums-Dekos ausgelöst („Booster … ausgelöst“)');
     if (a.branchesCut) add('branchesCut', `${n(a.branchesCut)} Äste`, 'Bonsai-Äste geschnitten („Cut branch …“)');
     if (a.wimpsDeclined) add('wimpsDeclined', `${n(a.wimpsDeclined)} Wimp${a.wimpsDeclined > 1 ? 's' : ''} abgelehnt`, '„Wimp abgelehnt: …“, Angebot über wimpDeclineAbove aus der Notiz');
+    if (a.wimpsServed) add('wimpsServed', `${n(a.wimpsServed)} Wimp${a.wimpsServed > 1 ? 's' : ''} bedient`, '„Wimp bedient (Saisonale Reise): …“, für eine Aufgabe der Saisonalen Reise');
+    if (a.seasonRewards) add('seasonRewards', `${n(a.seasonRewards)} Reise-Belohnung${a.seasonRewards > 1 ? 'en' : ''}`, '„Saisonale Reise: Stufe … abgeholt“, Gratis-Route');
     if (a.scissorsBought) add('scissorsBought', `${n(a.scissorsBought)} Scheren gekauft`, '„Rebuying … normal scissors“');
     if (a.problems?.length) {
       add(

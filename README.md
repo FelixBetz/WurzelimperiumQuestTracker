@@ -77,6 +77,10 @@ Quests von 500, die aktuelle Quest mit Regal, Abgegebenem und Restkosten, und ob
 abkühlt oder wartet, weil der Kontostand unter `infinityQuestLimit` aus der Notiz liegt.
 Darüber steht die Jahresquestreihe im Wurzeltal (eine Quest je Monat): erledigte Monate und die Quest
 dieses Monats mit Regal, Abgegebenem und Restkosten. Der Bot liest sie nur; abgeben musst du selbst.
+Unter der Infinity-Quest steht die Saisonale Reise: Punkte, Stufe von 30, Ende der Saison, die nächste
+Gratis-Belohnung und die offenen Aufgaben mit Frist und ob der Bot sie selbst erledigt („von Hand“
+sonst). Der Bot holt die Gratis-Belohnungen ab und bedient Wimps für Wimp-Aufgaben; das Protokoll
+zeigt beides als Chip.
 
 Lokal: `VITE_STATUS_URL=https://... npm run dev`.
 
