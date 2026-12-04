@@ -11,7 +11,8 @@
 
   let visible = $derived.by(() =>
     series.quests
-      .map((q, i) => ({ q, i, done: i < count, current: i === count }))
+      // Die Jahresquestreihe bringt done/current je Quest mit (Monate lassen sich auslassen)
+      .map((q, i) => ({ q, i, done: q.done ?? i < count, current: q.current ?? i === count }))
       .filter((row) => !($settings.hideCompleted && row.done))
   );
 </script>
@@ -28,6 +29,8 @@
       {#if series.location}<span class="chip">📍 {series.location}</span>{/if}
       {#if series.cooldownHours != null}<span class="chip">⏳ {series.cooldownHours === 0 ? 'kein Cooldown' : `${series.cooldownHours} h Cooldown`}</span>{/if}
       {#if series.premiumOnly}<span class="chip prem">★ Premium</span>{/if}
+      {#if series.id === 'jahresquestreihe'}<span class="chip">📅 eine Quest je Monat, nur in ihrem Monat</span>{/if}
+      {#if series.id === 'jahresquestreihe' && series.note}<span class="chip">🏆 {series.note}</span>{/if}
     </div>
 
     <div class="progress">

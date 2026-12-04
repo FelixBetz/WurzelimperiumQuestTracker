@@ -488,28 +488,47 @@ export const yearQuest = (() => {
     done: q.done,
     month: q.starts ? new Date(q.starts).toLocaleDateString('de-DE', { month: 'short' }) : String(q.nr),
   }));
-  const open = y.quests.find((q) => q.nr === y.current && !q.done);
+  // Jede Monatsquest in der Form einer Reihen-Quest; label = Monat statt "Quest 12"
+  const quests = y.quests.map((q) => ({
+    ...liveQuest(
+      `year${y.year}#${q.nr}`,
+      q.nr,
+      q.needs.map((n) => ({ name: n.name, amount: n.amount, sent: n.have })),
+      [
+        { type: 'taler', amount: q.reward?.money ?? 0 },
+        { type: 'punkte', amount: q.reward?.points ?? 0 },
+      ].filter((r) => r.amount),
+    ),
+    label: q.starts ? new Date(q.starts).toLocaleDateString('de-DE', { month: 'long' }) : null,
+    done: q.done,
+    current: q.nr === y.current && !q.done,
+  }));
+  const done = y.quests.filter((q) => q.done).length;
   return {
     year: y.year,
-    done: y.quests.filter((q) => q.done).length,
+    done,
     total: y.quests.length,
     months,
     current: y.current,
     endsAt: y.endsAt ?? null,
     mainReward: y.mainReward ?? null,
-    quest: open
-      ? liveQuest(
-          `year${y.year}#${open.nr}`,
-          open.nr,
-          open.needs.map((n) => ({ name: n.name, amount: n.amount, sent: n.have })),
-          [
-            { type: 'taler', amount: open.reward?.money ?? 0 },
-            { type: 'punkte', amount: open.reward?.points ?? 0 },
-          ].filter((r) => r.amount),
-        )
-      : null,
+    quest: quests.find((q) => q.current) ?? null,
+    // Als Reihe ganz unten im Tab „Reihen“; steht nicht in `series`, zählt also nicht zum Gesamtfortschritt.
+    series: {
+      id: 'jahresquestreihe',
+      name: `Jahresquestreihe ${y.year ?? ''}`.trim(),
+      group: null,
+      location: 'Wurzeltal',
+      note: y.mainReward ? `Hauptgewinn: ${y.mainReward}` : null,
+      doneCount: done,
+      quests,
+    },
   };
 })();
+if (yearQuest) {
+  seriesById.set(yearQuest.series.id, yearQuest.series);
+  sidebar.push({ type: 'solo', series: yearQuest.series });
+}
 
 export function stockTitle(r) {
   const updated = stockData.updatedAt
@@ -637,6 +656,7 @@ export function questShopCost(quest) {
 
 // Wie viele Quests einer Reihe sind erledigt? (0..Anzahl)
 export function doneCount(s, progress) {
+  if (s.doneCount != null) return s.doneCount; // Jahresquestreihe: aus dem Live-Stand
   return Math.min(s.quests.length, Math.max(0, progress[s.id] ?? 0));
 }
 

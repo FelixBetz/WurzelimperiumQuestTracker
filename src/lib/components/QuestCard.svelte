@@ -11,7 +11,7 @@
 <article class="card" class:done class:current={current && !done}>
   <div class="row">
     <span class="mark" class:on={done}>{done ? "✓" : ""}</span>
-    <span class="nr">{questLabel(quest.nr)}</span>
+    <span class="nr">{quest.label ?? questLabel(quest.nr)}</span>
 
     {#if current && !done}<span class="badge">aktuell</span>{/if}
 
