@@ -453,23 +453,61 @@ function parseReward(text) {
   return { type: m[2] === 'wT' ? 'taler' : 'punkte', amount: Number(m[1].replaceAll('.', '')) };
 }
 
+// Quest außerhalb der Reihen aus dem Live-Stand: products = [{ name, amount, sent }]
+function liveQuest(id, nr, products, rewards) {
+  return {
+    id,
+    nr,
+    requirements: products.map((p) => ({ item: p.name, amount: p.amount })),
+    rewards,
+    ownStock: true,
+    sentItems: new Map(products.map((p) => [stockKey(p.name), Number(p.sent) || 0])),
+  };
+}
+
 export const infinity = (() => {
   const inf = live?.infinity;
   if (!inf?.quest) return null;
-  const products = inf.products ?? [];
   return {
     done: Math.max(0, inf.quest - 1),
     max: inf.max ?? 500,
     readyAt: inf.readyAt ?? null,
     limit: inf.limit ?? null,
-    quest: {
-      id: `infinity#${inf.quest}`,
-      nr: inf.quest,
-      requirements: products.map((p) => ({ item: p.name, amount: p.amount })),
-      rewards: (inf.reward ?? []).map(parseReward),
-      ownStock: true,
-      sentItems: new Map(products.map((p) => [stockKey(p.name), Number(p.sent) || 0])),
-    },
+    quest: liveQuest(`infinity#${inf.quest}`, inf.quest, inf.products ?? [], (inf.reward ?? []).map(parseReward)),
+  };
+})();
+
+// Jahresquestreihe im Wurzeltal aus dem Live-Stand (live.yearQuest): eine Quest je Monat, nur in ihrem Monat
+// lösbar. Der Bot liest sie nur und gibt nichts ab. quests = [{ nr, starts, done, reward: { money, points },
+// needs: [{ name, amount, have }] }], current = Nummer der Quest dieses Monats, endsAt = deren Ende.
+export const yearQuest = (() => {
+  const y = live?.yearQuest;
+  if (!y?.quests?.length) return null;
+  const months = y.quests.map((q) => ({
+    nr: q.nr,
+    done: q.done,
+    month: q.starts ? new Date(q.starts).toLocaleDateString('de-DE', { month: 'short' }) : String(q.nr),
+  }));
+  const open = y.quests.find((q) => q.nr === y.current && !q.done);
+  return {
+    year: y.year,
+    done: y.quests.filter((q) => q.done).length,
+    total: y.quests.length,
+    months,
+    current: y.current,
+    endsAt: y.endsAt ?? null,
+    mainReward: y.mainReward ?? null,
+    quest: open
+      ? liveQuest(
+          `year${y.year}#${open.nr}`,
+          open.nr,
+          open.needs.map((n) => ({ name: n.name, amount: n.amount, sent: n.have })),
+          [
+            { type: 'taler', amount: open.reward?.money ?? 0 },
+            { type: 'punkte', amount: open.reward?.points ?? 0 },
+          ].filter((r) => r.amount),
+        )
+      : null,
   };
 })();
 

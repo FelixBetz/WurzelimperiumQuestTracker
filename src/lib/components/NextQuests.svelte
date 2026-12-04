@@ -9,6 +9,7 @@
   } from "../data.js";
   import Requirement from "./Requirement.svelte";
   import InfinityCard from "./InfinityCard.svelte";
+  import YearQuestCard from "./YearQuestCard.svelte";
   import { settings } from "../store.js";
   import { fmt, questLabel, rewardLabel, rewardIcon } from "../format.js";
 
@@ -38,6 +39,7 @@
 </script>
 
 <div class="next">
+  <YearQuestCard />
   <InfinityCard />
 
   <p class="stats">{rows.length} Reihen</p>
