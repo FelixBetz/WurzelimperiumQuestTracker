@@ -95,6 +95,7 @@
     branchesCut: '✂',
     boosted: '✨',
     scissorsBought: '🛒',
+    wimpsDeclined: '🙅',
     problem: '⚠',
   };
 
@@ -109,6 +110,7 @@
     museum: ['🏛', 'Museum'],
     bees: ['🐝', 'Bienen'],
     park: ['🏞', 'Park'],
+    wimps: ['🙅', 'Wimps'],
     decogardens: ['🎭', 'Deko-Gärten'],
     bonuses: ['🎁', 'Boni'],
     bonsai: ['🌳', 'Bonsai'],
@@ -150,6 +152,7 @@
       `Minispiele ${st.minigames ? 'an' : 'aus'}`,
       st.boosters != null ? `Wachstums-Dekos ${st.boosters ? 'an' : 'aus'}` : null,
       st.infinityLimit != null ? `Infinity ab ${fmt(st.infinityLimit)} wT` : null,
+      st.wimpDeclineAbove > 0 ? `Wimps über ${fmt(st.wimpDeclineAbove)} wT ablehnen` : null,
       st.bonsaiCutLevel != null ? `Bonsai-Stufe ${st.bonsaiCutLevel} (${(st.bonsaiPrices ?? []).join(', ')})` : null,
     ]
       .filter(Boolean)
@@ -181,6 +184,7 @@
     if (a.bonsaiFinished) add('bonsaiFinished', `${n(a.bonsaiFinished)} Bonsai fertig`, '„Finish Bonsai in slot …“');
     if (a.boosted) add('boosted', `${n(a.boosted)} Deko${a.boosted > 1 ? 's' : ''}`, 'Wachstums-Dekos ausgelöst („Booster … ausgelöst“)');
     if (a.branchesCut) add('branchesCut', `${n(a.branchesCut)} Äste`, 'Bonsai-Äste geschnitten („Cut branch …“)');
+    if (a.wimpsDeclined) add('wimpsDeclined', `${n(a.wimpsDeclined)} Wimp${a.wimpsDeclined > 1 ? 's' : ''} abgelehnt`, '„Wimp abgelehnt: …“, Angebot über wimpDeclineAbove aus der Notiz');
     if (a.scissorsBought) add('scissorsBought', `${n(a.scissorsBought)} Scheren gekauft`, '„Rebuying … normal scissors“');
     if (a.problems?.length) {
       add(
