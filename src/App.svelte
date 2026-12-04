@@ -70,6 +70,11 @@
   }
 
   const stand = new Date(meta.generatedAt).toLocaleDateString('de-DE');
+  // Build-Infos für die Fußzeile (vite.config.js setzt sie beim Bauen ein)
+  /* global __BUILD_TIME__, __COMMIT__, __REPO_URL__ */
+  const COMMIT = __COMMIT__;
+  const REPO_URL = __REPO_URL__;
+  const buildTime = new Date(__BUILD_TIME__).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
   const liveStand = live ? new Date(live.updatedAt).toLocaleString('de-DE') : null;
   // Heute reicht die Uhrzeit, sonst mit Datum
   const sameDay = live ? new Date(live.updatedAt).toDateString() === new Date().toDateString() : false;
@@ -297,6 +302,8 @@
 
 <footer class="foot">
   Daten aus dem <a href={meta.source} target="_blank" rel="noopener">Wurzelimperium-Forum</a>.
+  · Gebaut {buildTime}{#if COMMIT}{' '}aus <a href="{REPO_URL}/commit/{COMMIT}" target="_blank" rel="noopener"><code>{COMMIT.slice(0, 7)}</code></a>{/if}
+  · <a href={REPO_URL} target="_blank" rel="noopener">Code auf GitHub</a>
 </footer>
 
 <style>
