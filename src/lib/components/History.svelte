@@ -1,6 +1,7 @@
 <script>
-  import { loadSibling, series as allSeries, progress } from '../data.js';
+  import { loadSibling, series as allSeries, progress, live } from '../data.js';
   import { fmt, fmtCompact } from '../format.js';
+  import { levelForecast } from '../levels.js';
   import LineChart from './LineChart.svelte';
 
   // history.json vom Bot: ein Eintrag pro Tag (der letzte Lauf des Tages zählt).
@@ -27,6 +28,15 @@
     { title: 'Punkte', value: (d) => d.points, format: (v) => fmtCompact(v) },
   ];
 
+  // Punkte: gestrichelt weiter bis zur Schwelle des nächsten Levels (Prognose wie in der Kopfzeile); nur bis
+  // etwa ein Vierteljahr voraus, sonst schrumpft der Verlauf auf einen Strich.
+  let projection = $derived.by(() => {
+    const f = live && days ? levelForecast(live.level, live.points, days) : null;
+    if (!f?.at || f.days > 120) return null;
+    const when = f.at.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    return { date: f.at.toLocaleDateString('sv-SE'), value: f.need, label: `Level ${f.level} ${f.name} ~${when}` };
+  });
+
   const points = (metric) =>
     (days ?? []).filter((d) => metric.value(d) != null).map((d) => ({ date: d.date, value: metric.value(d) }));
 </script>
@@ -46,7 +56,12 @@
     <div class="grid">
       {#each METRICS as m (m.title)}
         {#if points(m).length >= 2}
-          <LineChart points={points(m)} title={m.title} format={m.format} />
+          <LineChart
+            points={points(m)}
+            title={m.title}
+            format={m.format}
+            projection={m.title === 'Punkte' ? projection : null}
+          />
         {/if}
       {/each}
     </div>

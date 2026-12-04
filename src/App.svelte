@@ -14,7 +14,9 @@
     nextRun,
     TIMER_ICON,
     latestUpdatedAt,
+    loadSibling,
   } from './lib/data.js';
+  import { levelForecast } from './lib/levels.js';
   import { fmtDuration, fmtDurationShort, fmtShort, fmtUntil, fmt, fmtClock } from './lib/format.js';
   import { settings } from './lib/store.js';
   import Sidebar from './lib/components/Sidebar.svelte';
@@ -80,6 +82,27 @@
   const sameDay = live ? new Date(live.updatedAt).toDateString() === new Date().toDateString() : false;
   // Uhr für „vor x min“ und Ernte-Countdowns; einmal pro Minute reicht.
   let now = $state(Date.now());
+
+  // Prognose für das nächste Level aus dem Punkteverlauf (history.json, klein; nur mit Live-Stand)
+  let historyDays = $state(null);
+  if (live) loadSibling('history.json').then((h) => (historyDays = h?.days ?? [])).catch(() => {});
+  let forecast = $derived(live ? levelForecast(live.level, live.points, historyDays, now) : null);
+  const fmtDay = (d) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  let forecastTitle = $derived.by(() => {
+    const f = forecast;
+    if (!f) return '';
+    const lines = [`Level ${f.level} ${f.name} ab ${fmt(f.need)} Punkten, es fehlen ${fmt(Math.round(f.missing))}.`];
+    if (f.perDay > 0) {
+      lines.push(`Schnitt der letzten ${f.basedOn} vollen Tage: ${fmt(Math.round(f.perDay))} Punkte pro Tag,`);
+      lines.push(`also in etwa ${fmt(Math.ceil(f.days))} Tagen (${f.at.toLocaleDateString('de-DE')}).`);
+      if (f.earliest && f.latest) {
+        lines.push(`Je nach Woche zwischen ${fmtDay(f.earliest)} und ${f.latest.toLocaleDateString('de-DE')}`);
+      }
+    } else {
+      lines.push('Für eine Prognose fehlen noch Tage im Verlauf.');
+    }
+    return lines.join('\n');
+  });
   $effect(() => {
     const timer = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(timer);
@@ -245,6 +268,9 @@
       <span class="item" title="Live-Stand nicht erreichbar, eingebauter Stand aus progress.json">Offline</span>
     {/if}
     <span class="item" title="Level, aus dem Live-Stand bzw. progress.json">Lvl {$settings.level ?? '–'}</span>
+    {#if forecast?.at}
+      <span class="item" title={forecastTitle}>🎯 Lvl {forecast.level} ~{fmtDay(forecast.at)}</span>
+    {/if}
   </div>
 </header>
 

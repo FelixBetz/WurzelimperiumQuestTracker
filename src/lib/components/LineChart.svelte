@@ -1,7 +1,9 @@
 <script>
   // Eine Linie über die Zeit, eine Achse. points: [{ date: 'JJJJ-MM-TT', value }]; format: Zahl -> Text.
   // Hover: Fadenkreuz mit Punkt und Tooltip am nächsten Tag.
-  let { points, title, format } = $props();
+  // projection (optional): { date, value, label }: gestrichelte Verlängerung vom letzten Punkt bis zu einem Ziel,
+  // dazu eine Ziellinie mit Beschriftung (z. B. Punkte fürs nächste Level).
+  let { points, title, format, projection = null } = $props();
 
   // Etwa die gezeichnete Breite, damit die Schrift im SVG ungefähr in Originalgröße erscheint.
   const W = 800;
@@ -13,10 +15,11 @@
   let geom = $derived.by(() => {
     const xs = points.map((p) => new Date(p.date).getTime());
     const ys = points.map((p) => p.value);
+    const px = projection ? new Date(projection.date).getTime() : null;
     const x0 = Math.min(...xs);
-    const x1 = Math.max(...xs);
+    const x1 = Math.max(...xs, px ?? -Infinity);
     let y0 = Math.min(...ys);
-    let y1 = Math.max(...ys);
+    let y1 = Math.max(...ys, projection?.value ?? -Infinity);
     if (y0 === y1) {
       y0 -= 1;
       y1 += 1;
@@ -28,7 +31,13 @@
     const sy = (y) => PAD.top + (1 - (y - y0) / (y1 - y0)) * (H - PAD.top - PAD.bottom);
     const pts = points.map((p, i) => ({ ...p, px: sx(xs[i]), py: sy(p.value) }));
     const ticks = [0, 0.5, 1].map((t) => y0 + pad + t * (y1 - y0 - 2 * pad));
-    return { pts, ticks: ticks.map((v) => ({ v, py: sy(v) })), line: pts.map((p) => `${p.px},${p.py}`).join(' ') };
+    const proj = projection ? { px: sx(px), py: sy(projection.value) } : null;
+    return {
+      pts,
+      proj,
+      ticks: ticks.map((v) => ({ v, py: sy(v) })),
+      line: pts.map((p) => `${p.px},${p.py}`).join(' '),
+    };
   });
 
   function onMove(event) {
@@ -57,7 +66,14 @@
         <text class="ylabel" x={PAD.left - 8} y={t.py} dy="0.32em">{format(t.v)}</text>
       {/each}
       <text class="xlabel" x={PAD.left} y={H - 6}>{day(points[0].date)}</text>
-      <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(points.at(-1).date)}</text>
+      <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(projection?.date ?? points.at(-1).date)}</text>
+      {#if geom.proj}
+        {@const last = geom.pts.at(-1)}
+        <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={geom.proj.py} y2={geom.proj.py} />
+        <text class="glabel" x={PAD.left + 6} y={geom.proj.py - 5}>{projection.label}</text>
+        <line class="proj" x1={last.px} y1={last.py} x2={geom.proj.px} y2={geom.proj.py} />
+        <circle class="pdot" cx={geom.proj.px} cy={geom.proj.py} r="4" />
+      {/if}
       <polyline class="line" points={geom.line} />
       {#if hover}
         <line class="cross" x1={hover.px} x2={hover.px} y1={PAD.top} y2={H - PAD.bottom} />
@@ -118,6 +134,26 @@
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  .proj {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+    stroke-linecap: round;
+  }
+  .goal {
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+  .glabel {
+    fill: var(--muted);
+    font-size: 11px;
+  }
+  .pdot {
+    fill: var(--panel);
+    stroke: var(--accent);
+    stroke-width: 2;
   }
   .cross {
     stroke: var(--muted);
