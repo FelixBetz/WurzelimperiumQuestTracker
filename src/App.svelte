@@ -268,7 +268,7 @@
       <span class="item" title="Live-Stand nicht erreichbar, eingebauter Stand aus progress.json">Offline</span>
     {/if}
     <span class="item" title="Level, aus dem Live-Stand bzw. progress.json">Lvl {$settings.level ?? '–'}</span>
-    {#if forecast?.at}
+    {#if forecast?.at && $settings.showForecast}
       <span class="item" title={forecastTitle}>🎯 Lvl {forecast.level} ~{fmtDay(forecast.at)}</span>
     {/if}
   </div>

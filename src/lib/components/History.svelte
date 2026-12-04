@@ -2,6 +2,7 @@
   import { loadSibling, series as allSeries, progress, live } from '../data.js';
   import { fmt, fmtCompact } from '../format.js';
   import { levelForecast } from '../levels.js';
+  import { settings } from '../store.js';
   import LineChart from './LineChart.svelte';
 
   // history.json vom Bot: ein Eintrag pro Tag (der letzte Lauf des Tages zählt).
@@ -42,7 +43,17 @@
 </script>
 
 <section class="panel">
-  <h3>Verlauf</h3>
+  <div class="head">
+    <h3>Verlauf</h3>
+    <label class="chk" title="Prognose fürs nächste Level in der Kopfzeile und gestrichelt im Punkte-Chart">
+      <input
+        type="checkbox"
+        checked={$settings.showForecast}
+        onchange={(e) => settings.update((s) => ({ ...s, showForecast: e.currentTarget.checked }))}
+      />
+      Level-Prognose zeigen
+    </label>
+  </div>
   {#if error}
     <p class="note">Verlauf nicht erreichbar ({error}).</p>
   {:else if days === null}
@@ -60,7 +71,7 @@
             points={points(m)}
             title={m.title}
             format={m.format}
-            projection={m.title === 'Punkte' ? projection : null}
+            projection={m.title === 'Punkte' && $settings.showForecast ? projection : null}
           />
         {/if}
       {/each}
@@ -95,9 +106,26 @@
     box-shadow: var(--shadow);
     padding: 1rem 1.1rem;
   }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.8rem;
+  }
   h3 {
     font-size: 1rem;
-    margin-bottom: 0.8rem;
+  }
+  .chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .chk input {
+    accent-color: var(--accent);
   }
   .note {
     color: var(--muted);
