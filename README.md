@@ -65,7 +65,8 @@ Dazu eine Prognose fürs nächste Level (🎯): Punkte-Schwellen aus `src/lib/le
 mit dem Schnitt der letzten 14 vollen Tage aus `history.json`, im Tooltip mit Spanne aus der
 langsamsten und schnellsten Woche. Im Chart „Punkte“ verlängert eine gestrichelte Linie den
 Verlauf bis zur Schwelle (nur bis etwa 120 Tage voraus). Im Chart „Wurzeltaler“ zeigt eine graue
-Linie den gleitenden Mittelwert über 7 Tage; sie beginnt, sobald 7 Tage Verlauf vorliegen.
+Linie den gleitenden Mittelwert über 7 Tage; in den ersten Tagen des Verlaufs mittelt sie über die
+Tage, die es schon gibt (der Tooltip nennt die Zahl).
 Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet der
 Live-Stand frei; der Rest bleibt in `progress.json` unter `locked`.
 

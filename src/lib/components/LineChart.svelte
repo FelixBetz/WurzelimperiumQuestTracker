@@ -4,7 +4,7 @@
   // projection (optional): { date, value, label }: gestrichelte Verlängerung vom letzten Punkt bis zu einem Ziel,
   // dazu eine Ziellinie mit Beschriftung (z. B. Punkte fürs nächste Level).
   // average (optional): Tage für einen gleitenden Mittelwert als zweite Linie; jeder Punkt mittelt die Werte der
-  // letzten average Kalendertage. Die Linie beginnt erst, wenn so viele Tage vorliegen.
+  // letzten average Kalendertage; am Anfang des Verlaufs über die Tage, die es schon gibt.
   let { points, title, format, projection = null, average = 0 } = $props();
 
   const DAY = 86_400_000;
@@ -35,9 +35,11 @@
     const sy = (y) => PAD.top + (1 - (y - y0) / (y1 - y0)) * (H - PAD.top - PAD.bottom);
     const pts = points.map((p, i) => {
       const from = xs[i] - (average - 1) * DAY;
-      const window = average && from >= x0 ? points.filter((_, j) => xs[j] >= from && xs[j] <= xs[i]) : [];
+      const window = average ? points.filter((_, j) => xs[j] >= from && xs[j] <= xs[i]) : [];
       const avg = window.length ? window.reduce((sum, q) => sum + q.value, 0) / window.length : null;
-      return { ...p, avg, px: sx(xs[i]), py: sy(p.value), ay: avg == null ? null : sy(avg) };
+      // Tage, über die wirklich gemittelt wurde: am Anfang des Verlaufs weniger als average
+      const avgDays = Math.round((xs[i] - Math.max(from, x0)) / DAY) + 1;
+      return { ...p, avg, avgDays, px: sx(xs[i]), py: sy(p.value), ay: avg == null ? null : sy(avg) };
     });
     const ticks = [0, 0.5, 1].map((t) => y0 + pad + t * (y1 - y0 - 2 * pad));
     const proj = projection ? { px: sx(px), py: sy(projection.value) } : null;
@@ -105,7 +107,7 @@
       <div class="tip" style:left="{(hover.px / W) * 100}%">
         <span class="tdate">{new Date(hover.date).toLocaleDateString('de-DE')}</span>
         <span class="tval">{format(hover.value)}</span>
-        {#if hover.avg != null}<span class="tavg">Mittel {average} Tage: {format(hover.avg)}</span>{/if}
+        {#if hover.avg != null}<span class="tavg">Mittel {hover.avgDays} {hover.avgDays === 1 ? 'Tag' : 'Tage'}: {format(hover.avg)}</span>{/if}
       </div>
     {/if}
   </div>
