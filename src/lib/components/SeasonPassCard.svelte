@@ -15,6 +15,22 @@
 
   const pct = sp?.stepTo ? Math.round(((sp.points - sp.stepFrom) / (sp.stepTo - sp.stepFrom)) * 100) : 100;
   const day = (iso) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+
+  // Prognose, wenn jede Aufgabe erledigt wird: die offenen zählen noch für heute, ab morgen kommen jeden Tag
+  // perDay Punkte dazu (neue Aufgaben kurz nach Mitternacht). null: schon erreicht.
+  const base = (sp?.points ?? 0) + (sp?.tasks ?? []).reduce((sum, t) => sum + (t.points ?? 0), 0);
+  function reachedAt(points) {
+    if (!sp?.perDay || points <= sp.points) return null;
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + (points <= base ? 0 : Math.ceil((points - base) / sp.perDay)));
+    return date;
+  }
+  const rewards = (sp?.freeRewards ?? []).map((r) => ({ ...r, at: reachedAt(r.points) }));
+  const next = rewards.find((r) => r.points > (sp?.points ?? 0));
+  const last = rewards.at(-1);
+  const end = sp?.endsAt ? new Date(sp.endsAt) : null;
+  const spare = last?.at && end ? Math.floor((end - last.at) / 86_400_000) : null;
 </script>
 
 {#if sp}
@@ -35,11 +51,38 @@
     {#if sp.claimable?.length}
       <p class="warn">Gratis-Belohnung von Stufe {sp.claimable.join(", ")} wartet; der Bot holt sie beim nächsten Lauf ab.</p>
     {/if}
-    {#if sp.nextFree}
+    {#if next}
       <p class="next">
-        Nächste Gratis-Belohnung: <strong>{sp.nextFree.reward}</strong> auf Stufe {sp.nextFree.step}
-        (noch {fmt(sp.nextFree.points - sp.points)} Punkte)
+        Nächste Gratis-Belohnung: <strong>{next.reward}</strong> auf Stufe {next.step}
+        (noch {fmt(next.points - sp.points)} Punkte{next.at ? `, ~${day(next.at)}` : ""})
       </p>
+    {/if}
+    {#if last?.at}
+      <p
+        class="next"
+        class:warn={spare < 0}
+        title="Wenn jede Aufgabe erledigt wird: die offenen heute, danach {sp.perDay} Punkte am Tag"
+      >
+        Mit allen Aufgaben: letzte Gratis-Belohnung (Stufe {last.step}) ~{day(last.at)};
+        {spare < 0 ? "reicht nicht mehr bis Saisonende" : `${spare} Tage Puffer bis Saisonende`}
+      </p>
+    {/if}
+    {#if rewards.length}
+      <details>
+        <summary>Alle Gratis-Belohnungen</summary>
+        <table>
+          <tbody>
+            {#each rewards as r (r.step)}
+              <tr class:got={r.claimed}>
+                <td class="num">Stufe {r.step}</td>
+                <td class="num">{fmt(r.points)}</td>
+                <td>{r.reward}</td>
+                <td class="num">{r.claimed ? "✓ abgeholt" : r.at ? `~${day(r.at)}` : "erreicht"}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </details>
     {/if}
     {#if sp.tasks?.length}
       <ul class="tasks">
@@ -97,11 +140,33 @@
   }
   .next,
   .warn {
+    margin: 0;
     font-size: 0.85rem;
     color: var(--muted);
   }
   .warn {
     color: var(--warn);
+  }
+  details {
+    font-size: 0.85rem;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--muted);
+  }
+  table {
+    border-collapse: collapse;
+    margin-top: 0.3rem;
+  }
+  td {
+    padding: 0.15rem 0.8rem 0.15rem 0;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  tr.got {
+    color: var(--muted);
   }
   .tasks {
     list-style: none;

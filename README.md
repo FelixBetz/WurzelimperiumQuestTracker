@@ -79,7 +79,9 @@ Darüber steht die Jahresquestreihe im Wurzeltal (eine Quest je Monat): erledigt
 dieses Monats mit Regal, Abgegebenem und Restkosten. Der Bot liest sie nur; abgeben musst du selbst.
 Unter der Infinity-Quest steht die Saisonale Reise: Punkte, Stufe von 30, Ende der Saison, die nächste
 Gratis-Belohnung und die offenen Aufgaben mit Frist und ob der Bot sie selbst erledigt („von Hand“
-sonst). Der Bot holt die Gratis-Belohnungen ab und bedient Wimps für Wimp-Aufgaben; das Protokoll
+sonst). Die Prognose nimmt an, dass jede Aufgabe erledigt wird (die offenen heute, danach zwei am Tag):
+wann die nächste und die letzte Gratis-Belohnung erreicht ist und wie viele Tage Puffer bis Saisonende
+bleiben; „Alle Gratis-Belohnungen“ listet jede Stufe mit Datum oder „abgeholt“. Der Bot holt die Gratis-Belohnungen ab und bedient Wimps für Wimp-Aufgaben; das Protokoll
 zeigt beides als Chip.
 
 Lokal: `VITE_STATUS_URL=https://... npm run dev`.
