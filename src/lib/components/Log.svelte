@@ -2,33 +2,66 @@
   import { loadSibling, seriesById } from '../data.js';
   import { fmt, fmtDelta, fmtClock } from '../format.js';
 
-  // log.json vom Bot: pro Lauf ein Eintrag „bot“ (was der Bot geändert hat) und, wenn sich seit dem
-  // letzten Lauf etwas getan hat, einer „outside“ (von Hand im Browser oder durchs Spiel selbst).
-  let entries = $state(null);
+  // Protokoll vom Bot, eine Datei je Tag (log/JJJJ-MM-TT.json): pro Lauf ein Eintrag „bot“ (was der Bot
+  // geändert hat) und, wenn sich seit dem letzten Lauf etwas getan hat, einer „outside“ (von Hand im Browser
+  // oder durchs Spiel selbst). log/index.json nennt die Tage mit ihren Zahlen; geladen wird ein Tag erst,
+  // wenn er aufgeklappt ist.
+  let index = $state(null); // [{date, bot, outside, quests: {bot, outside}}], neuester Tag zuerst
   let error = $state(null);
+  let loaded = $state({}); // date -> Einträge (neueste zuerst) | 'loading' | {error}
   let source = $state('all'); // 'all' | 'bot' | 'outside'
   let onlyQuests = $state(false);
   let expanded = $state({});
   // Tage auf- und zuklappen; ohne eigene Wahl ist nur der neueste Tag offen
   let dayOpen = $state({});
 
-  loadSibling('log.json')
-    .then((log) => (entries = log?.entries ?? []))
+  loadSibling('log/index.json')
+    .then((log) => (index = log?.days ?? []))
     .catch((err) => (error = String(err)));
+
+  function loadDay(date) {
+    loaded[date] = 'loading';
+    loadSibling(`log/${date}.json`)
+      .then((day) => (loaded[date] = [...(day?.entries ?? [])].reverse()))
+      .catch((err) => (loaded[date] = { error: String(err) }));
+  }
 
   const STOCK_PREVIEW = 8;
 
+  function matches(e) {
+    if (source !== 'all' && e.source !== source) return false;
+    return !onlyQuests || !!(e.changes.series || e.changes.level);
+  }
+
+  // Zahl der passenden Einträge eines Tages aus dem Index, ohne den Tag zu laden
+  function indexCount(d) {
+    const sources = source === 'all' ? ['bot', 'outside'] : [source];
+    return sources.reduce((n, s) => n + ((onlyQuests ? d.quests?.[s] : d[s]) ?? 0), 0);
+  }
+
   let days = $derived.by(() => {
-    if (!entries) return [];
+    if (!index) return [];
     const out = [];
-    for (const e of [...entries].reverse()) {
-      if (source !== 'all' && e.source !== source) continue;
-      if (onlyQuests && !e.changes.series && !e.changes.level) continue;
-      const day = new Date(e.time).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' });
-      if (out.at(-1)?.day !== day) out.push({ day, entries: [] });
-      out.at(-1).entries.push(e);
+    for (const d of index) {
+      const count = indexCount(d);
+      if (count === 0) continue;
+      const all = loaded[d.date];
+      const entries = Array.isArray(all) ? all.filter(matches) : null;
+      const label = new Date(`${d.date}T12:00:00`).toLocaleDateString('de-DE', {
+        weekday: 'long',
+        day: '2-digit',
+        month: '2-digit',
+      });
+      out.push({ date: d.date, label, count: entries?.length ?? count, entries, state: all });
     }
     return out;
+  });
+
+  // aufgeklappte Tage nachladen
+  $effect(() => {
+    days.forEach((d, i) => {
+      if ((dayOpen[d.date] ?? i === 0) && d.state === undefined) loadDay(d.date);
+    });
   });
 
   function seriesName(id) {
@@ -49,7 +82,7 @@
     return `${e.source}:${e.time}`;
   }
 
-  // Was der Bot laut seinen Meldungen getan hat (actions aus log.json), als Chips.
+  // Was der Bot laut seinen Meldungen getan hat (actions aus dem Protokoll), als Chips.
   // Symbol je Kennzeichen, das der Bot an seine Meldungen hängt (tag); dasselbe Symbol steht am Chip
   // und in den Details an jeder Zeile, die zu diesem Chip beiträgt.
   const TAG_ICON = {
@@ -67,7 +100,7 @@
 
   const FROM_MESSAGES = 'Aus den Meldungen des Bots in diesem Lauf';
 
-  // Schritte eines Laufs (steps aus log.json), in der Reihenfolge von daily.py
+  // Schritte eines Laufs (steps aus dem Protokoll), in der Reihenfolge von daily.py
   const STEPS = {
     weeds: ['🧹', 'Unkraut'],
     harvest: ['🌾', 'Ernte'],
@@ -128,7 +161,7 @@
     expanded = { ...expanded, [key(e)]: !open };
   }
 
-  // Was der Bot laut seinen Meldungen getan hat (actions aus log.json), als Chips mit Herkunft im Tooltip.
+  // Was der Bot laut seinen Meldungen getan hat (actions aus dem Protokoll), als Chips mit Herkunft im Tooltip.
   function actionChips(a) {
     if (!a) return [];
     const chips = [];
@@ -185,19 +218,23 @@
 
   {#if error}
     <p class="empty">Protokoll nicht erreichbar ({error}).</p>
-  {:else if entries === null}
+  {:else if index === null}
     <p class="empty">Lade …</p>
   {:else if days.length === 0}
     <p class="empty">Noch keine Einträge.</p>
   {:else}
-    {#each days as d, i (d.day)}
-      {@const dayIsOpen = dayOpen[d.day] ?? i === 0}
-      <button class="day" onclick={() => (dayOpen = { ...dayOpen, [d.day]: !dayIsOpen })} aria-expanded={dayIsOpen}>
+    {#each days as d, i (d.date)}
+      {@const dayIsOpen = dayOpen[d.date] ?? i === 0}
+      <button class="day" onclick={() => (dayOpen = { ...dayOpen, [d.date]: !dayIsOpen })} aria-expanded={dayIsOpen}>
         <span class="chev">{dayIsOpen ? '▾' : '▸'}</span>
-        {d.day}
-        <span class="count">{d.entries.length} {d.entries.length === 1 ? 'Eintrag' : 'Einträge'}</span>
+        {d.label}
+        <span class="count">{d.count} {d.count === 1 ? 'Eintrag' : 'Einträge'}</span>
       </button>
-      {#if dayIsOpen}
+      {#if dayIsOpen && d.state?.error}
+        <p class="empty">Tag nicht geladen ({d.state.error}). <button class="retry" onclick={() => loadDay(d.date)}>Nochmal</button></p>
+      {:else if dayIsOpen && !d.entries}
+        <p class="empty">Lade …</p>
+      {:else if dayIsOpen}
       <ul>
         {#each d.entries as e, j (key(e))}
           {@const stock = stockList(e)}
@@ -411,6 +448,9 @@
     font-weight: 700;
     text-align: left;
     cursor: pointer;
+  }
+  .retry {
+    font-size: 0.85rem;
   }
   .day .count {
     font-size: 0.75rem;

@@ -56,8 +56,9 @@ diese Datei beim Öffnen. Werte daraus überschreiben `progress.json` und `stock
 Reihen, die der Bot nicht auslesen kann, kommen weiter aus `progress.json`. Ist die
 Datei nicht erreichbar, zeigt die Seite „Offline-Stand“ und den eingebauten Stand.
 
-Neben `status.json` liegen `log.json` (Tab „Protokoll“: was der Bot in einem Lauf geändert
-hat und was sich zwischen zwei Läufen von Hand getan hat, 14 Tage) und `history.json`
+Neben `status.json` liegen `log/` (Tab „Protokoll“: was der Bot in einem Lauf geändert
+hat und was sich zwischen zwei Läufen von Hand getan hat, 14 Tage; eine Datei je Tag, die
+erst beim Aufklappen geladen wird, `log/index.json` nennt die Tage) und `history.json`
 (Charts, „Verlauf“: ein Eintrag pro Tag). Die Kopfzeile zeigt Wurzeltaler, Punkte, die
 nächste Ernte und den geplanten nächsten Lauf; sie warnt, wenn der 15 Minuten überfällig ist.
 Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet der
