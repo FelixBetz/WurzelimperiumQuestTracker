@@ -34,8 +34,8 @@
       {/if}
     </h3>
     <p class="muted small">
-      Aus den Zeitgebern im Spiel beim letzten Lauf. Der Bot läuft dann, wenn der früheste fällig ist, frühestens 10
-      und spätestens 60 Minuten nach dem letzten Lauf.
+      Aus den Zeitgebern im Spiel beim letzten Lauf. Der Bot läuft dann, wenn der früheste fällig ist, frühestens 5
+      (nach einem fehlgeschlagenen Lauf 10) und spätestens 60 Minuten nach dem letzten Lauf.
     </p>
     <ul>
       {#each shown as t (t.key + t.text)}

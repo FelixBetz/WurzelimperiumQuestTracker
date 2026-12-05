@@ -108,9 +108,9 @@
     return () => clearInterval(timer);
   });
 
-  // Der Bot läuft, wenn sein letzter Lauf Arbeit eingeplant hat (nextRun.at), frühestens 10 und spätestens
-  // 60 Minuten danach (due.py im Bot); ohne nextRun alle 15 Minuten. 15 Minuten nach dem geplanten Lauf ohne
-  // neuen Stand stimmt etwas nicht.
+  // Der Bot läuft, wenn sein letzter Lauf Arbeit eingeplant hat (nextRun.at), frühestens 5 (nach einem
+  // fehlgeschlagenen Lauf 10) und spätestens 60 Minuten danach (due.py im Bot); ohne nextRun alle 15 Minuten.
+  // 15 Minuten nach dem geplanten Lauf ohne neuen Stand stimmt etwas nicht.
   const STALE_GRACE = 15;
   let ageMinutes = $derived(botHealth ? (now - new Date(botHealth.updatedAt).getTime()) / 60000 : 0);
   let plannedMinutes = $derived.by(() => {
@@ -118,7 +118,7 @@
     if (!live.nextRun) return 15;
     if (!live.nextRun.at) return 60;
     const at = (new Date(live.nextRun.at).getTime() - new Date(live.updatedAt).getTime()) / 60000;
-    return Math.min(60, Math.max(10, at));
+    return Math.min(60, Math.max(live.failed ? 10 : 5, at));
   });
   let stale = $derived(ageMinutes > plannedMinutes + STALE_GRACE);
   let plannedAt = $derived(
@@ -259,7 +259,7 @@
       {#if nextRun?.stopped}
         <span class="item" title="Der Bot ist in der Notiz angehalten">⏸ angehalten</span>
       {:else if plannedAt}
-        <!-- geplanter Lauf: nextRun.at, aber frühestens 10 und spätestens 60 Minuten nach dem letzten Lauf -->
+        <!-- geplanter Lauf: nextRun.at, aber frühestens 5 (nach einem Fehler 10) und spätestens 60 Minuten nach dem letzten Lauf -->
         <span class="item" title={nextRunTitle}>
           ⏭ {fmtClock(plannedAt)} {nextRun?.at && new Date(nextRun.at) <= new Date(plannedAt) ? (TIMER_ICON[nextRun.key] ?? '') : ''}
         </span>
