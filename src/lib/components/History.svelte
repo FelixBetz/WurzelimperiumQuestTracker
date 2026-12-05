@@ -22,12 +22,20 @@
     );
   }
 
-  // Drei Kennzahlen mit eigener Achse statt einer Grafik mit zwei Skalen.
-  const METRICS = [
+  // Saisonale Reise: nur die laufende Saison, jede neue beginnt wieder bei 0 Punkten.
+  let season = $derived(live?.seasonPass?.season ?? days?.findLast((d) => d.season)?.season);
+
+  // Kennzahlen mit eigener Achse statt einer Grafik mit zwei Skalen.
+  let METRICS = $derived([
     { title: 'Quests erledigt', value: questsDone, format: (v) => fmt(Math.round(v)) },
     { title: 'Wurzeltaler', value: (d) => d.money, format: (v) => fmtCompact(v), average: 7 },
     { title: 'Punkte', value: (d) => d.points, format: (v) => fmtCompact(v) },
-  ];
+    {
+      title: 'Reise-Punkte',
+      value: (d) => (d.season && d.season === season ? d.seasonPoints : null),
+      format: (v) => fmt(Math.round(v)),
+    },
+  ]);
 
   // Punkte: gestrichelt weiter bis zur Schwelle des nächsten Levels (Prognose wie in der Kopfzeile); nur bis
   // etwa ein Vierteljahr voraus, sonst schrumpft der Verlauf auf einen Strich.
