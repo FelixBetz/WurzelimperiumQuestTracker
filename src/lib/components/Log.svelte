@@ -304,6 +304,16 @@
               {#if e.changes.coins}
                 <span class="chip" title={compareTitle(e, 'Coins')}>🪙 {fmtDelta(e.changes.coins)} Coins</span>
               {/if}
+              {#if e.changes.seasonStep}
+                <span class="chip quest" title={compareTitle(e, 'Stufe der Saisonalen Reise')}>
+                  🎟 Stufe {e.changes.seasonStep[0]} → {e.changes.seasonStep[1]}
+                </span>
+              {/if}
+              {#if e.changes.seasonPoints}
+                <span class="chip plus" title={compareTitle(e, 'Punkte der Saisonalen Reise')}>
+                  🎟 {fmtDelta(e.changes.seasonPoints)} Reise-Punkte
+                </span>
+              {/if}
               {#each actionChips(e.actions) as c (c.text)}
                 <span class="chip act {c.cls ?? ''}" title={c.title}>{c.text}</span>
               {/each}

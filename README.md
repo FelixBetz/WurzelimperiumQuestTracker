@@ -84,7 +84,8 @@ Gratis-Belohnung und die offenen Aufgaben mit Frist und ob der Bot sie selbst er
 sonst). Die Prognose nimmt an, dass jede Aufgabe erledigt wird (die offenen heute, danach zwei am Tag):
 wann die nächste und die letzte Gratis-Belohnung erreicht ist und wie viele Tage Puffer bis Saisonende
 bleiben; „Alle Gratis-Belohnungen“ listet jede Stufe mit Datum oder „abgeholt“. Der Bot holt die Gratis-Belohnungen ab und bedient Wimps für Wimp-Aufgaben; das Protokoll
-zeigt beides als Chip.
+zeigt beides als Chip, dazu gewonnene Reise-Punkte und erreichte Stufen (🎟), auch wenn du eine Aufgabe von Hand
+erledigst.
 
 Lokal: `VITE_STATUS_URL=https://... npm run dev`.
 
