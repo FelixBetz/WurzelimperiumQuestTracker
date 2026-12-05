@@ -268,7 +268,10 @@
             <div class="when">
               <span class="time">{fmtClock(e.time)}</span>
               <span class="src" title={e.since ? `seit ${fmtClock(e.since)}` : ''}>
-                {e.source === 'bot' ? '🤖 Bot' : '✋ Außerhalb'}{#if e.seconds}<span class="dur"> · {e.seconds} s</span>{/if}
+                {e.source === 'bot' ? '🤖 Bot' : '✋ Außerhalb'}{#if e.seconds}<span
+                    class="dur"
+                    title="Dauer des Laufs: vom Ende des Logins bis zum letzten Schritt (Login und das Auslesen des Spielstands danach zählen nicht mit)"
+                  > · {e.seconds} s</span>{/if}
               </span>
               {#if details}
                 <span class="toggle">{open ? '▾ weniger' : '▸ Details'}</span>
