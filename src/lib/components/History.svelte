@@ -25,6 +25,23 @@
   // Saisonale Reise: nur die laufende Saison, jede neue beginnt wieder bei 0 Punkten.
   let season = $derived(live?.seasonPass?.season ?? days?.findLast((d) => d.season)?.season);
 
+  // Stufen der Reise als Linien im Chart: Schritt aus stepFrom/stepTo des Live-Stands (alle Stufen gleich breit),
+  // Gratis-Belohnungen mit Namen; liegen die Linien eng, bleiben nur diese und die nächste Stufe.
+  let seasonLevels = $derived.by(() => {
+    const sp = live?.seasonPass;
+    const width = sp ? sp.stepTo - sp.stepFrom : 0;
+    if (!(width > 0)) return [];
+    const rewards = new Map((sp.freeRewards ?? []).map((r) => [r.step, r.reward]));
+    return Array.from({ length: sp.steps }, (_, i) => i + 1)
+      .map((step) => ({ step, value: sp.stepFrom + (step - sp.step) * width }))
+      .filter((l) => l.value > 0)
+      .map(({ step, value }) => ({
+        value,
+        label: `Stufe ${step}${rewards.has(step) ? ` · ${rewards.get(step)}` : ''}`,
+        major: rewards.has(step),
+      }));
+  });
+
   // Kennzahlen mit eigener Achse statt einer Grafik mit zwei Skalen.
   let METRICS = $derived([
     { title: 'Quests erledigt', value: questsDone, format: (v) => fmt(Math.round(v)) },
@@ -34,6 +51,7 @@
       title: 'Reise-Punkte',
       value: (d) => (d.season && d.season === season ? d.seasonPoints : null),
       format: (v) => fmt(Math.round(v)),
+      levels: seasonLevels,
     },
   ]);
 
@@ -80,6 +98,7 @@
             title={m.title}
             format={m.format}
             average={m.average ?? 0}
+            levels={m.levels ?? []}
             projection={m.title === 'Punkte' && $settings.showForecast ? projection : null}
           />
         {/if}

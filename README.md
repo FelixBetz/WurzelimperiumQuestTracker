@@ -67,7 +67,9 @@ langsamsten und schnellsten Woche. Im Chart „Punkte“ verlängert eine gestri
 Verlauf bis zur Schwelle (nur bis etwa 120 Tage voraus). Im Chart „Wurzeltaler“ zeigt eine graue
 Linie den gleitenden Mittelwert über 7 Tage; in den ersten Tagen des Verlaufs mittelt sie über die
 Tage, die es schon gibt (der Tooltip nennt die Zahl). Der Chart „Reise-Punkte“ zeigt die Punkte der Saisonalen Reise,
-nur für die laufende Saison (ab 2026-12-06 im Verlauf).
+nur für die laufende Saison (ab 2026-12-06 im Verlauf), mit den Stufen als gepunktete Linien: die erreichten im
+Bereich der Kurve und die nächste, Gratis-Belohnungen mit Namen. Liegen die Linien zu eng, bleiben nur die Stufen mit
+Gratis-Belohnung und die nächste. Die Punkte je Stufe kommen aus `stepFrom`/`stepTo` im Live-Stand.
 Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet der
 Live-Stand frei; der Rest bleibt in `progress.json` unter `locked`.
 

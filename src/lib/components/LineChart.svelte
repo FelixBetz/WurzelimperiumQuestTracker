@@ -5,7 +5,9 @@
   // dazu eine Ziellinie mit Beschriftung (z. B. Punkte fürs nächste Level).
   // average (optional): Tage für einen gleitenden Mittelwert als zweite Linie; jeder Punkt mittelt die Werte der
   // letzten average Kalendertage; am Anfang des Verlaufs über die Tage, die es schon gibt.
-  let { points, title, format, projection = null, average = 0 } = $props();
+  // levels (optional): [{ value, label, major }] Schwellen als gepunktete Linien (z. B. Stufen der Saisonalen Reise):
+  // die im Bereich der Werte und die nächste darüber, die den Bereich nach oben erweitert; wird es eng, nur major.
+  let { points, title, format, projection = null, average = 0, levels = [] } = $props();
 
   const DAY = 86_400_000;
 
@@ -22,8 +24,13 @@
     const px = projection ? new Date(projection.date).getTime() : null;
     const x0 = Math.min(...xs);
     const x1 = Math.max(...xs, px ?? -Infinity);
-    let y0 = Math.min(...ys);
-    let y1 = Math.max(...ys, projection?.value ?? -Infinity);
+    const lo = Math.min(...ys);
+    const hi = Math.max(...ys);
+    const sorted = [...levels].sort((a, b) => a.value - b.value);
+    const next = sorted.find((l) => l.value > hi);
+    const shown = [...sorted.filter((l) => l.value >= lo && l.value <= hi), ...(next ? [next] : [])];
+    let y0 = lo;
+    let y1 = Math.max(hi, projection?.value ?? -Infinity, next?.value ?? -Infinity);
     if (y0 === y1) {
       y0 -= 1;
       y1 += 1;
@@ -43,9 +50,20 @@
     });
     const ticks = [0, 0.5, 1].map((t) => y0 + pad + t * (y1 - y0 - 2 * pad));
     const proj = projection ? { px: sx(px), py: sy(projection.value) } : null;
+    // Liegen die Linien zu eng, bleiben nur die wichtigen (major) und die nächste; Beschriftung nur, wo sie nicht auf
+    // der darunter liegenden steht
+    const crowded = shown.some((l, i) => i > 0 && sy(shown[i - 1].value) - sy(l.value) < 18);
+    let lastLabel = Infinity;
+    const lvls = shown.filter((l) => !crowded || l.major || l === next).map((l) => {
+      const py = sy(l.value);
+      const label = lastLabel - py >= 16 ? l.label : null;
+      if (label) lastLabel = py;
+      return { ...l, py, label };
+    });
     return {
       pts,
       proj,
+      lvls,
       ticks: ticks.map((v) => ({ v, py: sy(v) })),
       line: pts.map((p) => `${p.px},${p.py}`).join(' '),
       avgLine: pts.filter((p) => p.ay != null).map((p) => `${p.px},${p.ay}`).join(' '),
@@ -82,6 +100,10 @@
       {/each}
       <text class="xlabel" x={PAD.left} y={H - 6}>{day(points[0].date)}</text>
       <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(projection?.date ?? points.at(-1).date)}</text>
+      {#each geom.lvls as l (l.value)}
+        <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={l.py} y2={l.py} />
+        {#if l.label}<text class="glabel" x={PAD.left + 6} y={l.py - 5}>{l.label}</text>{/if}
+      {/each}
       {#if geom.proj}
         {@const last = geom.pts.at(-1)}
         <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={geom.proj.py} y2={geom.proj.py} />
