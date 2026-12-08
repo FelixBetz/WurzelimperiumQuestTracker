@@ -55,6 +55,10 @@ export const account = live ? { money: live.money ?? null, coins: live.coins ?? 
 // Früheste Ernte je Pflanze ({ Name: ISO-Zeit }), nur im Live-Stand.
 export const harvestAt = live?.harvestAt ?? {};
 
+// Ernten als Gruppen ([{ name, count, gardens, from, at }]): Felder einer Pflanze, die innerhalb von 6 Minuten reif
+// werden, wie der Bot sie erntet; from = erstes Feld, at = letztes. Ältere status.json ohne das Feld: null.
+export const harvests = live?.harvests ?? null;
+
 // Nächster Lauf aus dem Live-Stand: { at, key, text, timers: [{ at, key, text, bot, due }] } oder { stopped }.
 // at ist der früheste Zeitgeber, um den sich der Bot kümmert; due = schon beim Lauf fällig, aber nicht erledigt
 // (z. B. kein Saatgut), zählt deshalb nicht. bot = false: macht der Bot (noch) nicht selbst.

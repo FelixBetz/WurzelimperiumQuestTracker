@@ -10,6 +10,7 @@
     openQuests,
     isLocked,
     harvestAt,
+    harvests,
     growing,
     account,
     boosters,
@@ -24,7 +25,20 @@
     const timer = setInterval(() => (now = Date.now()), 60_000);
     return () => clearInterval(timer);
   });
-  const harvestList = Object.entries(harvestAt).sort((a, b) => a[1].localeCompare(b[1]));
+  // Eine Zeile je Erntegruppe (Felder, die zusammen reif werden); ältere status.json ohne harvests: je Pflanze die
+  // früheste Ernte mit allen Pflanzen dieser Sorte.
+  const harvestList =
+    harvests ??
+    Object.entries(harvestAt)
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([name, at]) => ({ name, count: growing?.[name] ?? 0, at }));
+
+  function harvestTitle(h) {
+    const lines = [`Erntereif um ${fmtClock(h.at)}`];
+    if (h.from && fmtClock(h.from) !== fmtClock(h.at)) lines.push(`Erste Felder ab ${fmtClock(h.from)}`);
+    if (h.gardens?.length) lines.push(`${h.gardens.length === 1 ? 'Garten' : 'Gärten'} ${h.gardens.join(', ')}`);
+    return lines.join('\n');
+  }
 
   // Wachstums-Dekos nach Garten, darin nach Bereitschaft
   let boosterRows = $derived(
@@ -225,12 +239,12 @@
           </button>
           {#if !collapsed.growing}
             <ul>
-              {#each harvestList as [name, at] (name)}
-                <li class="grow">
-                  <span class="name">{name}</span>
-                  <span class="amount">{fmt(growing?.[name] ?? 0)}</span>
-                  <span class="need" class:ok={fmtUntil(at, now) === 'fertig'} title="Erntereif um {fmtClock(at)}">
-                    {fmtUntil(at, now)}
+              {#each harvestList as h (`${h.name}:${h.at}`)}
+                <li class="grow" title={harvestTitle(h)}>
+                  <span class="name">{h.name}</span>
+                  <span class="amount">{fmt(h.count)}</span>
+                  <span class="need" class:ok={fmtUntil(h.at, now) === 'fertig'}>
+                    {fmtUntil(h.at, now)}
                   </span>
                 </li>
               {/each}
