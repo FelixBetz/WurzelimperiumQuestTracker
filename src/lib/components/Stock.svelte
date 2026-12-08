@@ -242,6 +242,7 @@
               {#each harvestList as h (`${h.name}:${h.at}`)}
                 <li class="grow" title={harvestTitle(h)}>
                   <span class="name">{h.name}</span>
+                  <span class="meta">{h.gardens?.length ? h.gardens.map((g) => `G${g}`).join(' ') : ''}</span>
                   <span class="amount">{fmt(h.count)}</span>
                   <span class="need" class:ok={fmtUntil(h.at, now) === 'fertig'}>
                     {fmtUntil(h.at, now)}
@@ -425,7 +426,8 @@
     color: var(--warn);
   }
   li.grow {
-    grid-template-columns: minmax(0, 1fr) 78px 110px;
+    grid-template-columns: minmax(0, 1fr) auto 64px 96px;
+    column-gap: 0.6rem;
   }
   .pill.cost {
     color: var(--warn);

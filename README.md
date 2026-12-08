@@ -74,8 +74,8 @@ Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet 
 Live-Stand frei; der Rest bleibt in `progress.json` unter `locked`.
 
 „Wächst gerade“ im Tab „Bestand“ zeigt eine Zeile je Erntegruppe (`harvests` im Live-Stand): Felder einer Pflanze,
-die innerhalb von 6 Minuten reif werden, so wie der Bot sie in einem Lauf erntet; die Zeit ist die des letzten Feldes,
-der Tooltip nennt das erste und die Gärten.
+die innerhalb von 6 Minuten reif werden, so wie der Bot sie in einem Lauf erntet, mit den Gärten (G1 bis G4); die Zeit
+ist die des letzten Feldes, der Tooltip nennt das erste.
 
 Wachstums-Dekos (z. B. „Orgelspieler Olaf“, spart 6 h, 48 h Abklingzeit) stehen im Tab
 „Bestand“ mit ihrer Abklingzeit. „Bereit · lohnt“ heißt: Die Deko ist bereit und jede
