@@ -58,7 +58,9 @@ Datei nicht erreichbar, zeigt die Seite „Offline-Stand“ und den eingebauten 
 
 Neben `status.json` liegen `log/` (Tab „Protokoll“: was der Bot in einem Lauf geändert
 hat und was sich zwischen zwei Läufen von Hand getan hat, 14 Tage; eine Datei je Tag, die
-erst beim Aufklappen geladen wird, `log/index.json` nennt die Tage) und `history.json`
+erst beim Aufklappen geladen wird, `log/index.json` nennt die Tage; der Schalter „Tag“ fasst je Tag alle Läufe des Bots
+und alle Änderungen außerhalb zu je einer Karte zusammen: Zahlen summiert, Quests, Level und Reise-Stufe vom ersten bis
+zum letzten Stand, dazu Zahl und Dauer der Läufe) und `history.json`
 (Charts, „Verlauf“: ein Eintrag pro Tag). Die Kopfzeile zeigt Wurzeltaler, Punkte, die
 nächste Ernte und den geplanten nächsten Lauf; sie warnt, wenn der 15 Minuten überfällig ist.
 Dazu eine Prognose fürs nächste Level (🎯): Punkte-Schwellen aus `src/lib/levels.js`, gerechnet

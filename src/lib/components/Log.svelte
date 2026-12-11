@@ -1,6 +1,6 @@
 <script>
   import { loadSibling, seriesById } from '../data.js';
-  import { fmt, fmtDelta, fmtClock } from '../format.js';
+  import { fmt, fmtDelta, fmtClock, fmtDuration } from '../format.js';
 
   // Protokoll vom Bot, eine Datei je Tag (log/JJJJ-MM-TT.json): pro Lauf ein Eintrag „bot“ (was der Bot
   // geändert hat) und, wenn sich seit dem letzten Lauf etwas getan hat, einer „outside“ (von Hand im Browser
@@ -11,6 +11,7 @@
   let loaded = $state({}); // date -> Einträge (neueste zuerst) | 'loading' | {error}
   let source = $state('all'); // 'all' | 'bot' | 'outside'
   let onlyQuests = $state(false);
+  let view = $state('runs'); // 'runs' = jeder Eintrag einzeln | 'day' = je Tag ein Eintrag für Bot und Außerhalb
   let expanded = $state({});
   // Tage auf- und zuklappen; ohne eigene Wahl ist nur der neueste Tag offen
   let dayOpen = $state({});
@@ -46,13 +47,14 @@
       const count = indexCount(d);
       if (count === 0) continue;
       const all = loaded[d.date];
-      const entries = Array.isArray(all) ? all.filter(matches) : null;
+      const filtered = Array.isArray(all) ? all.filter(matches) : null;
+      const entries = filtered && view === 'day' ? dayTotals(filtered) : filtered;
       const label = new Date(`${d.date}T12:00:00`).toLocaleDateString('de-DE', {
         weekday: 'long',
         day: '2-digit',
         month: '2-digit',
       });
-      out.push({ date: d.date, label, count: entries?.length ?? count, entries, state: all });
+      out.push({ date: d.date, label, count: filtered?.length ?? count, entries, state: all });
     }
     return out;
   });
@@ -63,6 +65,50 @@
       if ((dayOpen[d.date] ?? i === 0) && d.state === undefined) loadDay(d.date);
     });
   });
+
+  // Tagesansicht: alle Einträge eines Tages je Quelle zu einem zusammengefasst. Zahlen werden summiert (Geld,
+  // Punkte, Bestand, Aktionen), Quests, Level und Reise-Stufe gehen vom ersten Stand des Tages zum letzten.
+  // entries: neueste zuerst, wie geladen.
+  function dayTotals(entries) {
+    const add = (into, from) => {
+      for (const [k, v] of Object.entries(from ?? {})) if (typeof v === 'number') into[k] = (into[k] ?? 0) + v;
+    };
+    const span = (into, k, pair) => {
+      if (pair) into[k] = [into[k]?.[0] ?? pair[0], pair[1]];
+    };
+    const out = [];
+    for (const src of ['bot', 'outside']) {
+      const list = entries.filter((e) => e.source === src).reverse(); // ältester zuerst
+      if (!list.length) continue;
+      const changes = { stock: {}, honeyTank: {}, series: {} };
+      const actions = { problems: [] };
+      for (const e of list) {
+        const c = e.changes ?? {};
+        add(changes, { money: c.money, points: c.points, coins: c.coins, seasonPoints: c.seasonPoints });
+        add(changes.stock, c.stock);
+        add(changes.honeyTank, c.honeyTank);
+        for (const [id, pair] of Object.entries(c.series ?? {})) span(changes.series, id, pair);
+        span(changes, 'level', c.level);
+        span(changes, 'seasonStep', c.seasonStep);
+        add(actions, e.actions);
+        for (const p of e.actions?.problems ?? []) if (!actions.problems.includes(p)) actions.problems.push(p);
+      }
+      for (const k of ['money', 'points', 'coins', 'seasonPoints']) if (changes[k]) changes[k] = Math.round(changes[k] * 100) / 100;
+      for (const map of [changes.stock, changes.honeyTank]) for (const k of Object.keys(map)) if (!map[k]) delete map[k];
+      out.push({
+        source: src,
+        day: true,
+        time: list.at(-1).time,
+        since: list[0].since ?? list[0].time,
+        count: list.length,
+        failed: list.filter((e) => e.failed).length,
+        seconds: list.reduce((s, e) => s + (e.seconds ?? 0), 0),
+        changes,
+        actions,
+      });
+    }
+    return out;
+  }
 
   function seriesName(id) {
     return seriesById.get(id)?.name ?? id;
@@ -79,7 +125,7 @@
   }
 
   function key(e) {
-    return `${e.source}:${e.time}`;
+    return `${e.day ? 'day:' : ''}${e.source}:${e.time}`;
   }
 
   // Was der Bot laut seinen Meldungen getan hat (actions aus dem Protokoll), als Chips.
@@ -205,6 +251,10 @@
 
   // Herkunft der übrigen Chips: kein Text vom Bot, sondern der Vergleich zweier Spielstände
   function compareTitle(e, what) {
+    if (e.day) {
+      const n = `${e.count} ${e.source === 'bot' ? (e.count === 1 ? 'Lauf' : 'Läufe') : e.count === 1 ? 'Eintrag' : 'Einträge'}`;
+      return `${what}: Summe über ${n} des Tages (${fmtClock(e.since)} bis ${fmtClock(e.time)})`;
+    }
     return e.source === 'bot'
       ? `${what}: Spielstand am Ende des Laufs verglichen mit dem Stand direkt nach dem Login`
       : `${what}: Spielstand beim Login verglichen mit dem Ende des letzten Laufs (seit ${fmtClock(e.since)}), also von Hand oder durchs Spiel`;
@@ -218,12 +268,17 @@
       <button class:on={source === 'bot'} onclick={() => (source = 'bot')}>🤖 Bot</button>
       <button class:on={source === 'outside'} onclick={() => (source = 'outside')}>✋ Außerhalb</button>
     </div>
+    <div class="seg" title="Jeden Lauf einzeln oder je Tag zusammengefasst">
+      <button class:on={view === 'runs'} onclick={() => (view = 'runs')}>Läufe</button>
+      <button class:on={view === 'day'} onclick={() => (view = 'day')}>Tag</button>
+    </div>
     <label class="chk"><input type="checkbox" bind:checked={onlyQuests} /> nur Quests und Level</label>
   </div>
   <p class="hint">
     🤖 <b>Bot</b>: was ein Lauf geändert hat (Ernte, Anbau, Käufe, Quests) und was er laut seinen Meldungen getan hat
     (gepflanzt, gegossen, Park, Hinweise). ✋ <b>Außerhalb</b>: was sich zwischen zwei Läufen geändert hat, also von
-    Hand im Browser (oder durchs Spiel selbst). Die letzten 14 Tage.
+    Hand im Browser (oder durchs Spiel selbst). Die letzten 14 Tage. <b>Tag</b> fasst die Einträge eines Tages je
+    Quelle zusammen: Zahlen summiert, Quests und Level vom ersten bis zum letzten Stand.
   </p>
 
   {#if error}
@@ -266,13 +321,24 @@
             aria-expanded={details ? !!open : undefined}
           >
             <div class="when">
+              {#if e.day}
+              <span class="time">{e.source === 'bot' ? '🤖 Bot' : '✋ Außerhalb'}</span>
+              <span class="src" title="{fmtClock(e.since)} bis {fmtClock(e.time)}">
+                {e.count} {e.source === 'bot' ? (e.count === 1 ? 'Lauf' : 'Läufe') : e.count === 1 ? 'Eintrag' : 'Einträge'}{#if e.seconds}<span
+                    class="dur"
+                    title="Dauer aller Läufe zusammen (ohne Login und das Auslesen des Spielstands)"
+                  >{` · ${e.seconds < 120 ? `${e.seconds} s` : fmtDuration(e.seconds / 60)}`}</span>{/if}
+              </span>
+              {#if e.failed}<span class="src fail">⚠ {e.failed} mit Fehler</span>{/if}
+              {:else}
               <span class="time">{fmtClock(e.time)}</span>
               <span class="src" title={e.since ? `seit ${fmtClock(e.since)}` : ''}>
                 {e.source === 'bot' ? '🤖 Bot' : '✋ Außerhalb'}{#if e.seconds}<span
                     class="dur"
                     title="Dauer des Laufs: vom Ende des Logins bis zum letzten Schritt (Login und das Auslesen des Spielstands danach zählen nicht mit)"
-                  > · {e.seconds} s</span>{/if}
+                  >{` · ${e.seconds} s`}</span>{/if}
               </span>
+              {/if}
               {#if details}
                 <span class="toggle">{open ? '▾ weniger' : '▸ Details'}</span>
               {/if}
@@ -519,6 +585,9 @@
   }
   .dur {
     color: var(--muted);
+  }
+  .src.fail {
+    color: var(--danger);
   }
   .steps {
     grid-column: 1 / -1;
