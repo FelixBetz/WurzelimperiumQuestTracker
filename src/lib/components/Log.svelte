@@ -277,7 +277,7 @@
   <p class="hint">
     🤖 <b>Bot</b>: was ein Lauf geändert hat (Ernte, Anbau, Käufe, Quests) und was er laut seinen Meldungen getan hat
     (gepflanzt, gegossen, Park, Hinweise). ✋ <b>Außerhalb</b>: was sich zwischen zwei Läufen geändert hat, also von
-    Hand im Browser (oder durchs Spiel selbst). Die letzten 14 Tage. <b>Tag</b> fasst die Einträge eines Tages je
+    Hand im Browser (oder durchs Spiel selbst). Die letzten 7 Tage. <b>Tag</b> fasst die Einträge eines Tages je
     Quelle zusammen: Zahlen summiert, Quests und Level vom ersten bis zum letzten Stand.
   </p>
 

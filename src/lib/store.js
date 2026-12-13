@@ -11,4 +11,5 @@ export const settings = writable({
   recoMode: 'current', // 'current' = aktuelle Quest je Reihe, 'open' = alle offenen
   recoRespectLevel: true,
   showForecast: true, // Level-Prognose in Kopfzeile und Punkte-Chart
+  chartRange: 'all', // Zeitraum der Charts im Verlauf: 'all' | 'week' | '3m' | '6m' | 'year'
 });

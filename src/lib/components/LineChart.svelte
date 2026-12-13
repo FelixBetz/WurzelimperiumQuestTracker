@@ -7,7 +7,8 @@
   // letzten average Kalendertage; am Anfang des Verlaufs über die Tage, die es schon gibt.
   // levels (optional): [{ value, label, major }] Schwellen als gepunktete Linien (z. B. Stufen der Saisonalen Reise):
   // die im Bereich der Werte und die nächste darüber, die den Bereich nach oben erweitert; wird es eng, nur major.
-  let { points, title, format, projection = null, average = 0, levels = [] } = $props();
+  // from (optional): 'JJJJ-MM-TT', gezeichnet werden nur die Tage ab da; der Mittelwert rechnet mit allen Punkten.
+  let { points, title, format, projection = null, average = 0, levels = [], from = null } = $props();
 
   const DAY = 86_400_000;
 
@@ -19,13 +20,25 @@
   let hover = $state(null);
 
   let geom = $derived.by(() => {
-    const xs = points.map((p) => new Date(p.date).getTime());
-    const ys = points.map((p) => p.value);
+    const allXs = points.map((p) => new Date(p.date).getTime());
+    const first = Math.min(...allXs);
+    const vis = from ? points.filter((p) => p.date >= from) : points;
+    const xs = vis.map((p) => new Date(p.date).getTime());
+    const ys = vis.map((p) => p.value);
+    // Mittelwert über die letzten average Kalendertage, auch mit Tagen vor from
+    const avgs = vis.map((p, i) => {
+      const start = xs[i] - (average - 1) * DAY;
+      const window = average ? points.filter((_, j) => allXs[j] >= start && allXs[j] <= xs[i]) : [];
+      const avg = window.length ? window.reduce((sum, q) => sum + q.value, 0) / window.length : null;
+      // Tage, über die wirklich gemittelt wurde: am Anfang des Verlaufs weniger als average
+      return { avg, avgDays: Math.round((xs[i] - Math.max(start, first)) / DAY) + 1 };
+    });
+    const avgYs = avgs.map((a) => a.avg).filter((v) => v != null);
     const px = projection ? new Date(projection.date).getTime() : null;
     const x0 = Math.min(...xs);
     const x1 = Math.max(...xs, px ?? -Infinity);
-    const lo = Math.min(...ys);
-    const hi = Math.max(...ys);
+    const lo = Math.min(...ys, ...avgYs);
+    const hi = Math.max(...ys, ...avgYs);
     const sorted = [...levels].sort((a, b) => a.value - b.value);
     const next = sorted.find((l) => l.value > hi);
     const shown = [...sorted.filter((l) => l.value >= lo && l.value <= hi), ...(next ? [next] : [])];
@@ -40,12 +53,8 @@
     y1 += pad;
     const sx = (x) => PAD.left + ((x - x0) / (x1 - x0 || 1)) * (W - PAD.left - PAD.right);
     const sy = (y) => PAD.top + (1 - (y - y0) / (y1 - y0)) * (H - PAD.top - PAD.bottom);
-    const pts = points.map((p, i) => {
-      const from = xs[i] - (average - 1) * DAY;
-      const window = average ? points.filter((_, j) => xs[j] >= from && xs[j] <= xs[i]) : [];
-      const avg = window.length ? window.reduce((sum, q) => sum + q.value, 0) / window.length : null;
-      // Tage, über die wirklich gemittelt wurde: am Anfang des Verlaufs weniger als average
-      const avgDays = Math.round((xs[i] - Math.max(from, x0)) / DAY) + 1;
+    const pts = vis.map((p, i) => {
+      const { avg, avgDays } = avgs[i];
       return { ...p, avg, avgDays, px: sx(xs[i]), py: sy(p.value), ay: avg == null ? null : sy(avg) };
     });
     const ticks = [0, 0.5, 1].map((t) => y0 + pad + t * (y1 - y0 - 2 * pad));
@@ -90,7 +99,7 @@
     <svg
       viewBox="0 0 {W} {H}"
       role="img"
-      aria-label="{title}: {points.length} Tage"
+      aria-label="{title}: {geom.pts.length} Tage"
       onmousemove={onMove}
       onmouseleave={() => (hover = null)}
     >
@@ -98,8 +107,8 @@
         <line class="grid" x1={PAD.left} x2={W - PAD.right} y1={t.py} y2={t.py} />
         <text class="ylabel" x={PAD.left - 8} y={t.py} dy="0.32em">{format(t.v)}</text>
       {/each}
-      <text class="xlabel" x={PAD.left} y={H - 6}>{day(points[0].date)}</text>
-      <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(projection?.date ?? points.at(-1).date)}</text>
+      <text class="xlabel" x={PAD.left} y={H - 6}>{day(geom.pts[0].date)}</text>
+      <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(projection?.date ?? geom.pts.at(-1).date)}</text>
       {#each geom.lvls as l (l.value)}
         <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={l.py} y2={l.py} />
         {#if l.label}<text class="glabel" x={PAD.left + 6} y={l.py - 5}>{l.label}</text>{/if}

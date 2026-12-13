@@ -66,11 +66,37 @@
 
   const points = (metric) =>
     (days ?? []).filter((d) => metric.value(d) != null).map((d) => ({ date: d.date, value: metric.value(d) }));
+
+  // Zeitraum aller Charts; die Charts bekommen trotzdem alle Tage, damit der Mittelwert am Anfang voll rechnet.
+  const RANGES = [
+    { key: 'all', label: 'Alles' },
+    { key: 'week', label: '1 Woche', days: 7 },
+    { key: '3m', label: '3 Monate', months: 3 },
+    { key: '6m', label: '6 Monate', months: 6 },
+    { key: 'year', label: '1 Jahr', months: 12 },
+  ];
+  let from = $derived.by(() => {
+    const r = RANGES.find((x) => x.key === $settings.chartRange);
+    if (!r?.days && !r?.months) return null;
+    const d = new Date();
+    if (r.days) d.setDate(d.getDate() - (r.days - 1));
+    else d.setMonth(d.getMonth() - r.months);
+    return d.toLocaleDateString('sv-SE');
+  });
+  const visible = (metric) => points(metric).filter((p) => !from || p.date >= from);
 </script>
 
 <section class="panel">
   <div class="head">
     <h3>Verlauf</h3>
+    <div class="seg" title="Zeitraum der Charts">
+      {#each RANGES as r (r.key)}
+        <button
+          class:on={$settings.chartRange === r.key}
+          onclick={() => settings.update((s) => ({ ...s, chartRange: r.key }))}>{r.label}</button
+        >
+      {/each}
+    </div>
     <label class="chk" title="Prognose fürs nächste Level in der Kopfzeile und gestrichelt im Punkte-Chart">
       <input
         type="checkbox"
@@ -92,9 +118,10 @@
   {:else}
     <div class="grid">
       {#each METRICS as m (m.title)}
-        {#if points(m).length >= 2}
+        {#if visible(m).length >= 2}
           <LineChart
             points={points(m)}
+            {from}
             title={m.title}
             format={m.format}
             average={m.average ?? 0}
@@ -144,6 +171,23 @@
   }
   h3 {
     font-size: 1rem;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+  .seg button {
+    border: none;
+    border-radius: 0;
+    background: var(--panel);
+    padding: 0.3rem 0.65rem;
+    font-size: 0.82rem;
+  }
+  .seg button.on {
+    background: var(--accent);
+    color: #fff;
   }
   .chk {
     display: inline-flex;

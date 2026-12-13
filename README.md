@@ -57,7 +57,7 @@ Reihen, die der Bot nicht auslesen kann, kommen weiter aus `progress.json`. Ist 
 Datei nicht erreichbar, zeigt die Seite „Offline-Stand“ und den eingebauten Stand.
 
 Neben `status.json` liegen `log/` (Tab „Protokoll“: was der Bot in einem Lauf geändert
-hat und was sich zwischen zwei Läufen von Hand getan hat, 14 Tage; eine Datei je Tag, die
+hat und was sich zwischen zwei Läufen von Hand getan hat, 7 Tage; eine Datei je Tag, die
 erst beim Aufklappen geladen wird, `log/index.json` nennt die Tage; der Schalter „Tag“ fasst je Tag alle Läufe des Bots
 und alle Änderungen außerhalb zu je einer Karte zusammen: Zahlen summiert, Quests, Level und Reise-Stufe vom ersten bis
 zum letzten Stand, dazu Zahl und Dauer der Läufe) und `history.json`
@@ -72,6 +72,8 @@ Tage, die es schon gibt (der Tooltip nennt die Zahl). Der Chart „Reise-Punkte�
 nur für die laufende Saison (ab 2026-12-06 im Verlauf), mit den Stufen als gepunktete Linien: die erreichten im
 Bereich der Kurve und die nächste, Gratis-Belohnungen mit Namen. Liegen die Linien zu eng, bleiben nur die Stufen mit
 Gratis-Belohnung und die nächste. Die Punkte je Stufe kommen aus `stepFrom`/`stepTo` im Live-Stand.
+Oben im Verlauf wählt ein Schalter den Zeitraum aller Charts: alles, 1 Woche, 3 Monate, 6 Monate oder 1 Jahr. Der
+gleitende Mittelwert rechnet dabei mit allen Tagen, auch denen vor dem Zeitraum.
 Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet der
 Live-Stand frei; der Rest bleibt in `progress.json` unter `locked`.
 
