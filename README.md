@@ -60,7 +60,8 @@ Neben `status.json` liegen `log/` (Tab „Protokoll“: was der Bot in einem Lau
 hat und was sich zwischen zwei Läufen von Hand getan hat, 7 Tage; eine Datei je Tag, die
 erst beim Aufklappen geladen wird, `log/index.json` nennt die Tage; der Schalter „Tag“ fasst je Tag alle Läufe des Bots
 und alle Änderungen außerhalb zu je einer Karte zusammen: Zahlen summiert, Quests, Level und Reise-Stufe vom ersten bis
-zum letzten Stand, dazu Zahl und Dauer der Läufe) und `history.json`
+zum letzten Stand, dazu Zahl und Dauer der Läufe; „Alles ausklappen“ und „Alles einklappen“ öffnen oder schließen alle
+Tage und Karten auf einmal) und `history.json`
 (Charts, „Verlauf“: ein Eintrag pro Tag). Die Kopfzeile zeigt Wurzeltaler, Punkte, die
 nächste Ernte und den geplanten nächsten Lauf; sie warnt, wenn der 15 Minuten überfällig ist.
 Dazu eine Prognose fürs nächste Level (🎯): Punkte-Schwellen aus `src/lib/levels.js`, gerechnet

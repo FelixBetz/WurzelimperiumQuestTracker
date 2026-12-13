@@ -15,6 +15,14 @@
   let expanded = $state({});
   // Tage auf- und zuklappen; ohne eigene Wahl ist nur der neueste Tag offen
   let dayOpen = $state({});
+  // „Alles aus-/einklappen“: gilt für Tage und Einträge, bis man einzelne wieder umschaltet (null = Standard oben)
+  let allOpen = $state(null);
+
+  function setAll(open) {
+    dayOpen = {};
+    expanded = {};
+    allOpen = open;
+  }
 
   loadSibling('log/index.json')
     .then((log) => (index = log?.days ?? []))
@@ -62,7 +70,7 @@
   // aufgeklappte Tage nachladen
   $effect(() => {
     days.forEach((d, i) => {
-      if ((dayOpen[d.date] ?? i === 0) && d.state === undefined) loadDay(d.date);
+      if ((dayOpen[d.date] ?? allOpen ?? i === 0) && d.state === undefined) loadDay(d.date);
     });
   });
 
@@ -273,6 +281,10 @@
       <button class:on={view === 'day'} onclick={() => (view = 'day')}>Tag</button>
     </div>
     <label class="chk"><input type="checkbox" bind:checked={onlyQuests} /> nur Quests und Level</label>
+    <div class="seg" title="Alle Tage und Einträge auf- oder zuklappen">
+      <button class:on={allOpen === true} onclick={() => setAll(true)}>▾ Alles ausklappen</button>
+      <button class:on={allOpen === false} onclick={() => setAll(false)}>▸ Alles einklappen</button>
+    </div>
   </div>
   <p class="hint">
     🤖 <b>Bot</b>: was ein Lauf geändert hat (Ernte, Anbau, Käufe, Quests) und was er laut seinen Meldungen getan hat
@@ -289,7 +301,7 @@
     <p class="empty">Noch keine Einträge.</p>
   {:else}
     {#each days as d, i (d.date)}
-      {@const dayIsOpen = dayOpen[d.date] ?? i === 0}
+      {@const dayIsOpen = dayOpen[d.date] ?? allOpen ?? i === 0}
       <button class="day" onclick={() => (dayOpen = { ...dayOpen, [d.date]: !dayIsOpen })} aria-expanded={dayIsOpen}>
         <span class="chev">{dayIsOpen ? '▾' : '▸'}</span>
         {d.label}
@@ -304,7 +316,7 @@
         {#each d.entries as e, j (key(e))}
           {@const stock = stockList(e)}
           <!-- ohne eigene Wahl ist der neueste Eintrag der Ansicht aufgeklappt -->
-          {@const open = expanded[key(e)] ?? (i === 0 && j === 0)}
+          {@const open = expanded[key(e)] ?? allOpen ?? (i === 0 && j === 0)}
           {@const details =
             (e.messages?.length ?? 0) > 0 || (e.steps?.length ?? 0) > 0 || !!e.settings || stock.length > STOCK_PREVIEW}
           <!-- ein Klick irgendwo auf die Karte klappt sie auf oder zu; role="button" wird nur gesetzt, wenn es etwas zum
