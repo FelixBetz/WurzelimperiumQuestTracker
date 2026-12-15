@@ -73,7 +73,7 @@ Tage, die es schon gibt (der Tooltip nennt die Zahl). Der Chart „Reise-Punkte�
 nur für die laufende Saison (ab 2026-12-06 im Verlauf), mit den Stufen als gepunktete Linien: die erreichten im
 Bereich der Kurve und die nächste, Gratis-Belohnungen mit Namen. Liegen die Linien zu eng, bleiben nur die Stufen mit
 Gratis-Belohnung und die nächste. Die Punkte je Stufe kommen aus `stepFrom`/`stepTo` im Live-Stand.
-Oben im Verlauf wählt ein Schalter den Zeitraum aller Charts: alles, 1 Woche, 3 Monate, 6 Monate oder 1 Jahr. Der
+Oben im Verlauf wählt ein Schalter den Zeitraum aller Charts: alles, 1 Woche, 1 Monat, 3 Monate, 6 Monate oder 1 Jahr. Der
 gleitende Mittelwert rechnet dabei mit allen Tagen, auch denen vor dem Zeitraum.
 Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet der
 Live-Stand frei; der Rest bleibt in `progress.json` unter `locked`.

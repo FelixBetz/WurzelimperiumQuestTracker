@@ -71,6 +71,7 @@
   const RANGES = [
     { key: 'all', label: 'Alles' },
     { key: 'week', label: '1 Woche', days: 7 },
+    { key: '1m', label: '1 Monat', months: 1 },
     { key: '3m', label: '3 Monate', months: 3 },
     { key: '6m', label: '6 Monate', months: 6 },
     { key: 'year', label: '1 Jahr', months: 12 },
