@@ -474,7 +474,8 @@ export const infinity = (() => {
   const inf = live?.infinity;
   if (!inf?.quest) return null;
   return {
-    done: Math.max(0, inf.quest - 1),
+    // das Spiel geht über 500 hinaus; der Bot hört dort auf, also zählt die Karte nur bis max
+    done: Math.min(inf.max ?? 500, Math.max(0, inf.quest - 1)),
     max: inf.max ?? 500,
     readyAt: inf.readyAt ?? null,
     limit: inf.limit ?? null,
