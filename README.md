@@ -99,6 +99,9 @@ bleiben; „Alle Gratis-Belohnungen“ listet jede Stufe mit Datum oder „abgeh
 zeigt beides als Chip, dazu gewonnene Reise-Punkte und erreichte Stufen (🎟), auch wenn du eine Aufgabe von Hand
 erledigst.
 
+Die Schneeballschlacht (Winter-Event) spielt der Bot selbst: Das Protokoll zeigt mit ❄ die geformten Eis-Schneebälle,
+die Würfe mit ihren Punkten und eingefrorene Zwerge.
+
 Lokal: `VITE_STATUS_URL=https://... npm run dev`.
 
 ## Regalbestand (stock.json)
