@@ -153,6 +153,7 @@
     wimpsServed: '🤝',
     seasonRewards: '🎟',
     snowball: '❄',
+    mine: '⛏',
     problem: '⚠',
   };
 
@@ -174,6 +175,7 @@
     infinity: ['♾', 'Infinity-Quest'],
     seasonpass: ['🎟', 'Saisonale Reise'],
     snowball: ['❄', 'Schneeballschlacht'],
+    mine: ['⛏', 'Mine'],
     minigames: ['🎲', 'Minispiele'],
     boosters: ['✨', 'Wachstums-Dekos'],
   };
@@ -214,6 +216,7 @@
       st.wimpDeclineAbove > 0 ? `Wimps über ${fmt(st.wimpDeclineAbove)} wT ablehnen` : null,
       st.seasonPass === false ? 'Saisonale Reise aus' : null,
       st.snowball === false ? 'Schneeballschlacht aus' : null,
+      st.mine === false ? 'Mine aus' : null,
       st.bonsaiCutLevel != null ? `Bonsai-Stufe ${st.bonsaiCutLevel} (${(st.bonsaiPrices ?? []).join(', ')})` : null,
     ]
       .filter(Boolean)
@@ -257,6 +260,11 @@
       );
     }
     if (a.gnomesFrozen) add('snowball', `${n(a.gnomesFrozen)} Zwerg${a.gnomesFrozen > 1 ? 'e' : ''} eingefroren`, '„Schneeballschlacht: Zwerg … eingefroren“');
+    if (a.mineCollected) {
+      add('mine', `${n(a.mineCollected)} abgeholt · ${n(a.minePoints ?? 0)} Minenhelme`, '„Mine: … abgeholt (Ebene … Feld …), … Minenhelme“');
+    }
+    if (a.mineDigs) add('mine', `${n(a.mineDigs)} Abbau${a.mineDigs > 1 ? 'e' : ''} gestartet`, '„Mine: … baut … ab“');
+    if (a.pickaxesBought) add('mine', `${n(a.pickaxesBought)} Spitzhacke${a.pickaxesBought > 1 ? 'n' : ''} gekauft`, '„Mine: … gekauft (… wT)“');
     if (a.scissorsBought) add('scissorsBought', `${n(a.scissorsBought)} Scheren gekauft`, '„Rebuying … normal scissors“');
     if (a.problems?.length) {
       add(

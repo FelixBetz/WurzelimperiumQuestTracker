@@ -78,6 +78,7 @@ export const TIMER_ICON = {
   infinity: '♾',
   daily: '📅',
   season: '🎟',
+  mine: '⛏',
 };
 
 // Wachstums-Dekos (Booster) aus dem Live-Stand: [{ garden, name, reduction, cooldown, readyAt, plants,
