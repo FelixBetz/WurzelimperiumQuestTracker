@@ -285,7 +285,7 @@
 
   const FROM_MESSAGES = 'Aus den Meldungen des Bots in diesem Lauf';
 
-  // Schritte eines Laufs (steps aus dem Protokoll), in der Reihenfolge von daily.py
+  // Schritte eines Laufs (steps aus dem Protokoll; nur die, in denen etwas passiert ist), in der Reihenfolge von daily.py
   const STEPS = {
     weeds: ['🧹', 'Unkraut'],
     harvest: ['🌾', 'Ernte'],
@@ -604,14 +604,12 @@
                 >
               {/each}
             </div>
-            {#if open && e.steps?.length}
-              <!-- je Schritt: was sich geändert hat und was der Bot dabei gemeldet hat -->
-              {@const shown = e.steps.filter((s) => s.changes || s.messages || s.error || s.infinity)}
-              {@const quiet = e.steps.filter((s) => !(s.changes || s.messages || s.error || s.infinity))}
+            {#if open && (e.steps?.length || e.settings)}
+              <!-- je Schritt, in dem etwas passiert ist: was sich geändert hat und was der Bot dabei gemeldet hat -->
               <!-- Klicks im Detailbereich klappen die Karte nicht zu (lesen, markieren, Tooltips) -->
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
               <div class="steps" onclick={(ev) => ev.stopPropagation()}>
-                {#each shown as s (s.key)}
+                {#each e.steps ?? [] as s (s.key)}
                   <div class="step" class:failed={!!s.error}>
                     <div class="step-head">
                       <span class="step-name">{stepInfo(s).icon} {stepInfo(s).label}</span>
@@ -647,11 +645,6 @@
                     {/if}
                   </div>
                 {/each}
-                {#if quiet.length}
-                  <p class="legend" title={quiet.map((s) => `${stepInfo(s).label}: ${fmtMs(s.ms)}`).join('\n')}>
-                    Ohne Änderung: {quiet.map((s) => stepInfo(s).label).join(', ')}
-                  </p>
-                {/if}
                 {#if e.settings}<p class="legend">⚙ {settingsText(e.settings)}</p>{/if}
                 <p class="legend">Zeilen mit Symbol ergeben die Chips mit demselben Symbol oben.</p>
               </div>
