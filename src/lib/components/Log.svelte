@@ -12,13 +12,51 @@
   let source = $state('all'); // 'all' | 'bot' | 'outside'
   let onlyQuests = $state(false);
   let onlyProblems = $state(false);
+  // Zeitraum: Zahl der Tage mit heute, 'all' oder 'custom' (from bis to). Geladen wird nur, was darin liegt.
+  const PERIODS = [
+    ['1', 'Heute'],
+    ['3', '3 Tage'],
+    ['7', '7 Tage'],
+    ['14', '14 Tage'],
+    ['30', '30 Tage'],
+    ['all', 'Alles'],
+    ['custom', 'Von … bis …'],
+  ];
+  const DEFAULT_PERIOD = '7';
+  let period = $state(DEFAULT_PERIOD);
+  let from = $state('');
+  let to = $state('');
   let topic = $state(''); // Bereich: Schlüssel aus STEPS, '' = alle
   let query = $state('');
   let needle = $derived(query.trim().toLowerCase());
   // Diese Filter brauchen den Inhalt der Tage; der Index kennt nur Quelle und Quests
   let deep = $derived(!!topic || onlyProblems || !!needle);
 
+  function daysAgo(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.toLocaleDateString('sv-SE'); // JJJJ-MM-TT in Ortszeit
+  }
+
+  function choosePeriod(value) {
+    if (value === 'custom' && !from) {
+      from = daysAgo(6);
+      to = daysAgo(0);
+    }
+    period = value;
+  }
+
+  let inPeriod = $derived.by(() => {
+    if (period === 'all') return () => true;
+    if (period === 'custom') return (date) => (!from || date >= from) && (!to || date <= to);
+    const first = daysAgo(Number(period) - 1);
+    return (date) => date >= first;
+  });
+
   function resetFilters() {
+    period = DEFAULT_PERIOD;
+    from = '';
+    to = '';
     source = 'all';
     onlyQuests = false;
     onlyProblems = false;
@@ -106,6 +144,7 @@
     if (!index) return [];
     const out = [];
     for (const d of index) {
+      if (!inPeriod(d.date)) continue;
       const count = indexCount(d);
       if (count === 0) continue;
       const all = loaded[d.date];
@@ -116,6 +155,7 @@
         weekday: 'long',
         day: '2-digit',
         month: '2-digit',
+        year: d.date.slice(0, 4) === daysAgo(0).slice(0, 4) ? undefined : 'numeric',
       });
       out.push({ date: d.date, label, count: filtered?.length ?? (deep ? null : count), entries, state: all });
     }
@@ -124,17 +164,20 @@
 
   let hits = $derived(days.reduce((n, d) => n + (d.count ?? 0), 0));
   let loading = $derived(days.some((d) => d.count === null && !d.state?.error));
+  let missingDays = $derived(deep ? days.filter((d) => d.state?.error).map((d) => d.date) : []);
 
-  // ohne eigene Wahl ist der neueste Tag offen, beim Filtern nach Inhalt jeder
+  // ohne eigene Wahl ist der neueste Tag offen, beim Filtern nach Inhalt die ersten 7 mit Treffern
   function isDayOpen(d, i) {
-    return dayOpen[d.date] ?? allOpen ?? (deep || i === 0);
+    return dayOpen[d.date] ?? allOpen ?? (i < (deep ? 7 : 1));
   }
 
-  // aufgeklappte Tage nachladen, beim Filtern nach Inhalt alle
+  // aufgeklappte Tage nachladen, beim Filtern nach Inhalt alle im Zeitraum; höchstens MAX_LOADING auf einmal,
+  // jeder fertige Tag stößt den nächsten an
+  const MAX_LOADING = 6;
   $effect(() => {
-    days.forEach((d, i) => {
-      if ((deep || isDayOpen(d, i)) && d.state === undefined) loadDay(d.date);
-    });
+    const free = MAX_LOADING - Object.values(loaded).filter((state) => state === 'loading').length;
+    const missing = days.filter((d, i) => (deep || isDayOpen(d, i)) && d.state === undefined);
+    for (const d of missing.slice(0, Math.max(0, free))) loadDay(d.date);
   });
 
   // Tagesansicht: alle Einträge eines Tages je Quelle zu einem zusammengefasst. Zahlen werden summiert (Geld,
@@ -393,6 +436,18 @@
       <button class:on={view === 'runs'} onclick={() => (view = 'runs')}>Läufe</button>
       <button class:on={view === 'day'} onclick={() => (view = 'day')}>Tag</button>
     </div>
+    <select value={period} onchange={(ev) => choosePeriod(ev.currentTarget.value)} aria-label="Zeitraum" title="Zeitraum; ältere Tage werden nachgeladen">
+      {#each PERIODS as [id, label] (id)}
+        <option value={id}>🗓 {label}</option>
+      {/each}
+    </select>
+    {#if period === 'custom'}
+      <span class="range">
+        <input type="date" bind:value={from} min={index?.at(-1)?.date} max={to || daysAgo(0)} aria-label="von" />
+        bis
+        <input type="date" bind:value={to} min={from || index?.at(-1)?.date} max={daysAgo(0)} aria-label="bis" />
+      </span>
+    {/if}
     <select bind:value={topic} aria-label="Bereich" title="Nur Läufe, in denen in diesem Bereich etwas passiert ist">
       <option value="">Alle Bereiche</option>
       {#each Object.entries(STEPS) as [id, [icon, label]] (id)}
@@ -407,16 +462,21 @@
       <button class:on={allOpen === false} onclick={() => setAll(false)}>▸ Alles einklappen</button>
     </div>
   </div>
-  {#if deep || onlyQuests || source !== 'all'}
+  {#if deep || onlyQuests || source !== 'all' || period !== DEFAULT_PERIOD}
     <p class="result" aria-live="polite">
       {fmt(hits)} {hits === 1 ? 'Eintrag passt' : 'Einträge passen'}{loading ? ', lade weitere Tage …' : ''}
+      {#if missingDays.length}
+        <span class="fail">⚠ {missingDays.length} {missingDays.length === 1 ? 'Tag' : 'Tage'} nicht geladen</span>
+        <button onclick={() => missingDays.forEach((date) => delete loaded[date])}>Nochmal</button>
+      {/if}
       <button onclick={resetFilters}>Filter zurücksetzen</button>
     </p>
   {/if}
   <p class="hint">
     🤖 <b>Bot</b>: was ein Lauf geändert hat (Ernte, Anbau, Käufe, Quests) und was er laut seinen Meldungen getan hat
     (gepflanzt, gegossen, Park, Hinweise). ✋ <b>Außerhalb</b>: was sich zwischen zwei Läufen geändert hat, also von
-    Hand im Browser (oder durchs Spiel selbst). Die letzten 7 Tage. <b>Tag</b> fasst die Einträge eines Tages je
+    Hand im Browser (oder durchs Spiel selbst). Ohne eigene Wahl die letzten 7 Tage, ältere lädt der <b>Zeitraum</b>
+    nach. <b>Tag</b> fasst die Einträge eines Tages je
     Quelle zusammen: Zahlen summiert, Quests und Level vom ersten bis zum letzten Stand. Mit einem <b>Bereich</b> zeigt
     jeder Lauf nur, was dort passiert ist.
   </p>
@@ -433,7 +493,7 @@
       <button class="day" onclick={() => (dayOpen = { ...dayOpen, [d.date]: !dayIsOpen })} aria-expanded={dayIsOpen}>
         <span class="chev">{dayIsOpen ? '▾' : '▸'}</span>
         {d.label}
-        <span class="count">{d.count === null ? '…' : `${d.count} ${d.count === 1 ? 'Eintrag' : 'Einträge'}`}</span>
+        <span class="count">{d.count === null ? (d.state?.error ? '⚠' : '…') : `${d.count} ${d.count === 1 ? 'Eintrag' : 'Einträge'}`}</span>
       </button>
       {#if dayIsOpen && d.state?.error}
         <p class="empty">Tag nicht geladen ({d.state.error}). <button class="retry" onclick={() => loadDay(d.date)}>Nochmal</button></p>
@@ -655,6 +715,7 @@
     accent-color: var(--accent);
   }
   .controls select,
+  .controls input[type='date'],
   .controls input[type='search'] {
     background: var(--panel);
     color: inherit;
@@ -668,12 +729,22 @@
     flex: 1 1 13rem;
     max-width: 18rem;
   }
+  .range {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+  }
   .result {
     display: flex;
     align-items: center;
     gap: 0.8rem;
     margin: 0.7rem 0 0;
     font-size: 0.88rem;
+  }
+  .result .fail {
+    color: var(--danger);
   }
   .result button {
     font-size: 0.8rem;
