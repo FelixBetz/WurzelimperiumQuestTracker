@@ -82,15 +82,17 @@ export const TIMER_ICON = {
 };
 
 // Wachstums-Dekos (Booster) aus dem Live-Stand: [{ garden, name, reduction, cooldown, readyAt, plants,
-// minGrowLeft, ... }], Zeiten in Sekunden. boosterState rechnet „bereit“ und „lohnt“ für die aktuelle Uhrzeit
+// minGrowLeft, mostGrowLeft, needed, ... }], Zeiten in Sekunden. Es lohnt, wenn 90 % der Pflanzen (mostGrowLeft) noch
+// mindestens needed wachsen (90 % der Ersparnis). boosterState rechnet „bereit“ und „lohnt“ für die aktuelle Uhrzeit
 // nach, weil die Seite auch eine Weile nach dem letzten Lauf offen sein kann.
 export const boosters = live?.boosters ?? [];
 export function boosterState(b, now) {
   const elapsed = (now - new Date(live.updatedAt).getTime()) / 1000;
   const readyIn = Math.max(0, (new Date(b.readyAt).getTime() - now) / 1000);
-  const growLeft = b.minGrowLeft == null ? null : b.minGrowLeft - elapsed;
+  const left = b.mostGrowLeft ?? b.minGrowLeft; // ohne mostGrowLeft/needed: Stand eines älteren Bots
+  const growLeft = left == null ? null : left - elapsed;
   const ready = readyIn === 0;
-  return { ready, readyIn, growLeft, worthIt: ready && b.plants > 0 && growLeft != null && growLeft >= b.reduction };
+  return { ready, readyIn, growLeft, worthIt: ready && b.plants > 0 && growLeft != null && growLeft >= (b.needed ?? b.reduction) };
 }
 
 // Fortschritt = pro Reihe die Anzahl erledigter Quests. Read-only: kommt aus

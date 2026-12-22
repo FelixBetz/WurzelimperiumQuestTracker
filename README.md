@@ -85,8 +85,8 @@ die innerhalb von 6 Minuten reif werden, so wie der Bot sie in einem Lauf erntet
 ist die des letzten Feldes, der Tooltip nennt das erste.
 
 Wachstums-Dekos (z. B. „Orgelspieler Olaf“, spart 6 h, 48 h Abklingzeit) stehen im Tab
-„Bestand“ mit ihrer Abklingzeit. „Bereit · lohnt“ heißt: Die Deko ist bereit und jede
-Pflanze in ihrem Garten wächst noch mindestens so lange, wie die Deko spart.
+„Bestand“ mit ihrer Abklingzeit. „Bereit · lohnt“ heißt: Die Deko ist bereit und mindestens
+90 % der Pflanzen in ihrem Garten wachsen noch mindestens 90 % der Zeit, die die Deko spart (bei 3 h also 2 h 42 min).
 
 Die Infinity-Quest (ab Level 22, bis Quest 500) steht oben im Tab „Nächste Quests“: erledigte
 Quests von 500, die aktuelle Quest mit Regal, Abgegebenem und Restkosten, und ob sie offen ist,

@@ -50,9 +50,10 @@
   function boosterTitle(b) {
     const base = `Garten ${b.garden}: spart ${b.reduction / 3600} h, danach ${b.cooldown / 3600} h Abklingzeit`;
     if (!b.ready) return `${base}\nWieder bereit um ${new Date(b.readyAt).toLocaleString('de-DE')}`;
-    if (b.worthIt) return `${base}\nAlle ${b.plants} Pflanzen wachsen noch mindestens ${b.reduction / 3600} h`;
+    const needed = fmtDuration((b.needed ?? b.reduction) / 60);
+    if (b.worthIt) return `${base}\nMindestens 90 % der ${b.plants} Pflanzen wachsen noch ${needed} oder länger`;
     if (!b.plants) return `${base}\nIm Garten wächst gerade nichts`;
-    return `${base}\nKürzeste Restzeit im Garten: ${fmtDuration(b.growLeft / 60)}; erst ab ${b.reduction / 3600} h geht nichts verloren`;
+    return `${base}\n90 % der Pflanzen wachsen noch mindestens ${fmtDuration(b.growLeft / 60)}; es lohnt ab ${needed}`;
   }
 
   // Karten je Gruppe; 'tank' ist der Honig, der noch im Bienengarten liegt und
