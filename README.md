@@ -103,7 +103,9 @@ Die Schneeballschlacht (Winter-Event) spielt der Bot selbst: Das Protokoll zeigt
 die Würfe mit ihren Punkten und eingefrorene Zwerge.
 
 Die Mine betreibt der Bot ebenfalls: Das Protokoll zeigt mit ⛏ abgeholte Felder mit ihren Minenhelmen, gestartete
-Abbaue, gefütterte Energie (mit dem Geld für zugekauftes Futter) gekaufte Spitzhacken, fertiger Schmuck (mit wT) und gestarteter Schmuck; der nächste Lauf richtet sich auch nach fertigen Feldern.
+Abbaue, gefütterte Energie (mit dem Geld für zugekauftes Futter), gekaufte Spitzhacken, fertigen Schmuck (mit wT),
+gestarteten Schmuck und den Maulwurf, wenn er eine neue Ebene gräbt. Der nächste Lauf richtet sich auch nach fertigen
+Feldern, fertigem Schmuck und fertigen Ebenen.
 
 Lokal: `VITE_STATUS_URL=https://... npm run dev`.
 

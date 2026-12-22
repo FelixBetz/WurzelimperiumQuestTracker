@@ -273,6 +273,7 @@
     }
     if (a.jewelsMade) add('mine', `${n(a.jewelsMade)} Schmuck fertig · ${n(a.jewelMoney ?? 0)} wT`, '„Mine: … fertig: … wT, … Punkte, … Minenhelme“');
     if (a.jewelsStarted) add('mine', `${n(a.jewelsStarted)} Schmuck gestartet`, '„Mine: … gestartet (… h)“');
+    if (a.mineLayers) add('mine', 'Maulwurf gräbt neue Ebene', '„Mine: Maulwurf gräbt Ebene … (… h)“');
     if (a.pickaxesBought) add('mine', `${n(a.pickaxesBought)} Spitzhacke${a.pickaxesBought > 1 ? 'n' : ''} gekauft`, '„Mine: … gekauft (… wT)“');
     if (a.scissorsBought) add('scissorsBought', `${n(a.scissorsBought)} Scheren gekauft`, '„Rebuying … normal scissors“');
     if (a.problems?.length) {
