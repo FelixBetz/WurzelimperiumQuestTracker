@@ -11,6 +11,20 @@
   let loaded = $state({}); // date -> Einträge (neueste zuerst) | 'loading' | {error}
   let source = $state('all'); // 'all' | 'bot' | 'outside'
   let onlyQuests = $state(false);
+  let onlyProblems = $state(false);
+  let topic = $state(''); // Bereich: Schlüssel aus STEPS, '' = alle
+  let query = $state('');
+  let needle = $derived(query.trim().toLowerCase());
+  // Diese Filter brauchen den Inhalt der Tage; der Index kennt nur Quelle und Quests
+  let deep = $derived(!!topic || onlyProblems || !!needle);
+
+  function resetFilters() {
+    source = 'all';
+    onlyQuests = false;
+    onlyProblems = false;
+    topic = '';
+    query = '';
+  }
   let view = $state('runs'); // 'runs' = jeder Eintrag einzeln | 'day' = je Tag ein Eintrag für Bot und Außerhalb
   let expanded = $state({});
   // Tage auf- und zuklappen; ohne eigene Wahl ist nur der neueste Tag offen
@@ -42,6 +56,46 @@
     return !onlyQuests || !!(e.changes.series || e.changes.level);
   }
 
+  const isHit = (text) => !!needle && text.toLowerCase().includes(needle);
+
+  function hasProblem(e) {
+    return !!e.failed || (e.actions?.problems?.length ?? 0) > 0;
+  }
+
+  // Suche: Meldungen, Waren und Questreihen
+  function found(e) {
+    const messages = [...(e.messages ?? []), ...(e.steps ?? []).flatMap((s) => s.messages ?? [])];
+    return (
+      messages.some((m) => isHit(m.text)) ||
+      [...Object.keys(e.changes.stock ?? {}), ...Object.keys(e.changes.honeyTank ?? {})].some(isHit) ||
+      Object.keys(e.changes.series ?? {}).some((id) => isHit(seriesName(id)))
+    );
+  }
+
+  // Nur der Teil eines Laufs, der zum gewählten Bereich gehört; null, wenn dort nichts passiert ist
+  function narrow(e) {
+    const step = e.steps?.find((s) => s.key === topic && (s.changes || s.messages || s.error || s.infinity));
+    if (!step) return null;
+    const problems = (step.messages ?? []).filter((m) => m.level !== 'info').map((m) => m.text);
+    return {
+      ...e,
+      failed: !!step.error,
+      seconds: null,
+      changes: step.changes ?? {},
+      actions: { ...e.actions, problems: [...new Set(problems)] },
+      steps: [step],
+      messages: null,
+      settings: null,
+    };
+  }
+
+  function filterEntries(all) {
+    let list = all.filter(matches);
+    if (topic) list = list.map(narrow).filter(Boolean);
+    if (onlyProblems) list = list.filter(hasProblem);
+    return needle ? list.filter(found) : list;
+  }
+
   // Zahl der passenden Einträge eines Tages aus dem Index, ohne den Tag zu laden
   function indexCount(d) {
     const sources = source === 'all' ? ['bot', 'outside'] : [source];
@@ -55,22 +109,31 @@
       const count = indexCount(d);
       if (count === 0) continue;
       const all = loaded[d.date];
-      const filtered = Array.isArray(all) ? all.filter(matches) : null;
+      const filtered = Array.isArray(all) ? filterEntries(all) : null;
+      if (deep && filtered?.length === 0) continue;
       const entries = filtered && view === 'day' ? dayTotals(filtered) : filtered;
       const label = new Date(`${d.date}T12:00:00`).toLocaleDateString('de-DE', {
         weekday: 'long',
         day: '2-digit',
         month: '2-digit',
       });
-      out.push({ date: d.date, label, count: filtered?.length ?? count, entries, state: all });
+      out.push({ date: d.date, label, count: filtered?.length ?? (deep ? null : count), entries, state: all });
     }
     return out;
   });
 
-  // aufgeklappte Tage nachladen
+  let hits = $derived(days.reduce((n, d) => n + (d.count ?? 0), 0));
+  let loading = $derived(days.some((d) => d.count === null && !d.state?.error));
+
+  // ohne eigene Wahl ist der neueste Tag offen, beim Filtern nach Inhalt jeder
+  function isDayOpen(d, i) {
+    return dayOpen[d.date] ?? allOpen ?? (deep || i === 0);
+  }
+
+  // aufgeklappte Tage nachladen, beim Filtern nach Inhalt alle
   $effect(() => {
     days.forEach((d, i) => {
-      if ((dayOpen[d.date] ?? allOpen ?? i === 0) && d.state === undefined) loadDay(d.date);
+      if ((deep || isDayOpen(d, i)) && d.state === undefined) loadDay(d.date);
     });
   });
 
@@ -122,9 +185,11 @@
     return seriesById.get(id)?.name ?? id;
   }
 
-  // Bestand: erst die größten Änderungen
+  // Bestand: erst Treffer der Suche, dann die größten Änderungen
   function stockList(e) {
-    return Object.entries(e.changes.stock ?? {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    return Object.entries(e.changes.stock ?? {}).sort(
+      (a, b) => isHit(b[0]) - isHit(a[0]) || Math.abs(b[1]) - Math.abs(a[1]),
+    );
   }
 
   // Honigtank der Imkerei (Honig, der noch nicht ins Regal abgefüllt ist), ebenso sortiert
@@ -155,6 +220,24 @@
     snowball: '❄',
     mine: '⛏',
     problem: '⚠',
+  };
+
+  // Zu welchem Bereich (STEPS) die Chips eines Kennzeichens gehören; „problem“ gibt es überall
+  const TAG_STEP = {
+    planted: 'plant',
+    watered: 'water',
+    weeded: 'weeds',
+    park: 'park',
+    parkRenewed: 'park',
+    bonsaiFinished: 'bonsai',
+    branchesCut: 'bonsai',
+    scissorsBought: 'bonsai',
+    boosted: 'boosters',
+    wimpsDeclined: 'wimps',
+    wimpsServed: 'wimps',
+    seasonRewards: 'seasonpass',
+    snowball: 'snowball',
+    mine: 'mine',
   };
 
   const FROM_MESSAGES = 'Aus den Meldungen des Bots in diesem Lauf';
@@ -233,7 +316,7 @@
     if (!a) return [];
     const chips = [];
     const n = (v) => fmt(v);
-    const add = (tag, text, source, cls) => chips.push({ text: `${TAG_ICON[tag]} ${text}`, title: `${FROM_MESSAGES}: ${source}`, cls });
+    const add = (tag, text, source, cls) => (!topic || tag === 'problem' || TAG_STEP[tag] === topic) && chips.push({ text: `${TAG_ICON[tag]} ${text}`, title: `${FROM_MESSAGES}: ${source}`, cls });
     if (a.planted) add('planted', `${n(a.planted)} gepflanzt`, '„Im Garten … wurden … Pflanzen gepflanzt“, über alle Gärten summiert');
     if (a.watered) add('watered', `${n(a.watered)} gegossen`, '„Im Garten … wurden … Pflanzen gegossen“, über alle Gärten summiert');
     if (a.weeded) add('weeded', `${n(a.weeded)} Unkraut`, '„… Felder von Unkraut befreit“, über alle Gärten summiert');
@@ -310,17 +393,32 @@
       <button class:on={view === 'runs'} onclick={() => (view = 'runs')}>Läufe</button>
       <button class:on={view === 'day'} onclick={() => (view = 'day')}>Tag</button>
     </div>
+    <select bind:value={topic} aria-label="Bereich" title="Nur Läufe, in denen in diesem Bereich etwas passiert ist">
+      <option value="">Alle Bereiche</option>
+      {#each Object.entries(STEPS) as [id, [icon, label]] (id)}
+        <option value={id}>{icon} {label}</option>
+      {/each}
+    </select>
+    <input type="search" bind:value={query} placeholder="Suchen: Ware, Meldung, Quest" aria-label="Protokoll durchsuchen" />
     <label class="chk"><input type="checkbox" bind:checked={onlyQuests} /> nur Quests und Level</label>
+    <label class="chk"><input type="checkbox" bind:checked={onlyProblems} /> nur Hinweise und Fehler</label>
     <div class="seg" title="Alle Tage und Einträge auf- oder zuklappen">
       <button class:on={allOpen === true} onclick={() => setAll(true)}>▾ Alles ausklappen</button>
       <button class:on={allOpen === false} onclick={() => setAll(false)}>▸ Alles einklappen</button>
     </div>
   </div>
+  {#if deep || onlyQuests || source !== 'all'}
+    <p class="result" aria-live="polite">
+      {fmt(hits)} {hits === 1 ? 'Eintrag passt' : 'Einträge passen'}{loading ? ', lade weitere Tage …' : ''}
+      <button onclick={resetFilters}>Filter zurücksetzen</button>
+    </p>
+  {/if}
   <p class="hint">
     🤖 <b>Bot</b>: was ein Lauf geändert hat (Ernte, Anbau, Käufe, Quests) und was er laut seinen Meldungen getan hat
     (gepflanzt, gegossen, Park, Hinweise). ✋ <b>Außerhalb</b>: was sich zwischen zwei Läufen geändert hat, also von
     Hand im Browser (oder durchs Spiel selbst). Die letzten 7 Tage. <b>Tag</b> fasst die Einträge eines Tages je
-    Quelle zusammen: Zahlen summiert, Quests und Level vom ersten bis zum letzten Stand.
+    Quelle zusammen: Zahlen summiert, Quests und Level vom ersten bis zum letzten Stand. Mit einem <b>Bereich</b> zeigt
+    jeder Lauf nur, was dort passiert ist.
   </p>
 
   {#if error}
@@ -328,14 +426,14 @@
   {:else if index === null}
     <p class="empty">Lade …</p>
   {:else if days.length === 0}
-    <p class="empty">Noch keine Einträge.</p>
+    <p class="empty">{index.length ? 'Kein Eintrag passt zu den Filtern.' : 'Noch keine Einträge.'}</p>
   {:else}
     {#each days as d, i (d.date)}
-      {@const dayIsOpen = dayOpen[d.date] ?? allOpen ?? i === 0}
+      {@const dayIsOpen = isDayOpen(d, i)}
       <button class="day" onclick={() => (dayOpen = { ...dayOpen, [d.date]: !dayIsOpen })} aria-expanded={dayIsOpen}>
         <span class="chev">{dayIsOpen ? '▾' : '▸'}</span>
         {d.label}
-        <span class="count">{d.count} {d.count === 1 ? 'Eintrag' : 'Einträge'}</span>
+        <span class="count">{d.count === null ? '…' : `${d.count} ${d.count === 1 ? 'Eintrag' : 'Einträge'}`}</span>
       </button>
       {#if dayIsOpen && d.state?.error}
         <p class="empty">Tag nicht geladen ({d.state.error}). <button class="retry" onclick={() => loadDay(d.date)}>Nochmal</button></p>
@@ -428,6 +526,7 @@
               {#each open ? stock : stock.slice(0, STOCK_PREVIEW) as [name, delta] (name)}
                 <span
                   class="chip"
+                  class:hit={isHit(name)}
                   class:plus={delta > 0}
                   class:minus={delta < 0}
                   title={compareTitle(e, `Regalbestand ${name}`)}>{fmtDelta(delta)} {name}</span
@@ -478,7 +577,7 @@
                     {#if s.messages?.length}
                       <ol class="messages">
                         {#each s.messages as m, k (k)}
-                          <li class={m.level}>
+                          <li class={m.level} class:hit={isHit(m.text)}>
                             <span class="tag" title={m.tag ? 'Diese Zeile zählt für den Chip mit diesem Symbol' : ''}
                               >{TAG_ICON[m.tag] ?? ''}</span
                             ><span>{m.text}{#if m.count > 1}<span class="times"> ×{m.count}</span>{/if}</span>
@@ -501,7 +600,7 @@
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
               <ol class="messages" onclick={(ev) => ev.stopPropagation()}>
                 {#each e.messages as m, j (j)}
-                  <li class={m.level}>
+                  <li class={m.level} class:hit={isHit(m.text)}>
                     <span class="tag" title={m.tag ? 'Diese Zeile zählt für den Chip mit diesem Symbol' : ''}
                       >{TAG_ICON[m.tag] ?? ''}</span
                     ><span>{m.text}{#if m.count > 1}<span class="times"> ×{m.count}</span>{/if}</span>
@@ -554,6 +653,31 @@
   }
   .chk input {
     accent-color: var(--accent);
+  }
+  .controls select,
+  .controls input[type='search'] {
+    background: var(--panel);
+    color: inherit;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0.35rem 0.6rem;
+    font: inherit;
+    font-size: 0.85rem;
+  }
+  .controls input[type='search'] {
+    flex: 1 1 13rem;
+    max-width: 18rem;
+  }
+  .result {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0.7rem 0 0;
+    font-size: 0.88rem;
+  }
+  .result button {
+    font-size: 0.8rem;
+    padding: 0.2rem 0.6rem;
   }
   .hint {
     color: var(--muted);
@@ -740,6 +864,10 @@
   .chip.warn {
     color: var(--warn);
     border-color: var(--warn);
+  }
+  .chip.hit,
+  .messages li.hit {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
   .chip.plus {
     color: var(--accent-strong);
