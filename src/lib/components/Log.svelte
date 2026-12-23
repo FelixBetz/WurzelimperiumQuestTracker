@@ -343,6 +343,7 @@
       st.seasonPass === false ? 'Saisonale Reise aus' : null,
       st.snowball === false ? 'Schneeballschlacht aus' : null,
       st.mine === false ? 'Mine aus' : st.mineBuyLimit != null ? `Mine kauft bis ${fmt(st.mineBuyLimit)} wT Futter` : null,
+      st.aqua == null ? null : st.aqua ? `Wassergarten: ${(st.aquaPlants ?? []).join(', ')}, kauft bis ${fmt(st.aquaBuyLimit)} wT` : 'Wassergarten pflanzt nicht',
       st.bonsaiCutLevel != null ? `Bonsai-Stufe ${st.bonsaiCutLevel} (${(st.bonsaiPrices ?? []).join(', ')})` : null,
     ]
       .filter(Boolean)
