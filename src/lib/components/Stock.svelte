@@ -15,6 +15,8 @@
     account,
     boosters,
     boosterState,
+    park,
+    parkRound,
   } from '../data.js';
   import { settings } from '../store.js';
   import { fmt, fmtCompact, fmtUntil, fmtClock, fmtDuration, fmtDurationShort } from '../format.js';
@@ -55,6 +57,12 @@
     if (!b.plants) return `${base}\nIm Garten wächst gerade nichts`;
     return `${base}\n90 % der Pflanzen wachsen noch mindestens ${fmtDuration(b.growLeft / 60)}; es lohnt ab ${needed}`;
   }
+
+  // Stadtpark: einmal alle Dekos erneuern gegen die Einnahmen, bis sie ablaufen
+  const round = parkRound(park);
+  const parkTitle = park?.items
+    .map((i) => `${i.count}× ${i.name}: ${fmt(i.cost)} wT, hält ${fmtDuration(i.duration / 60)}`)
+    .join('\n');
 
   // Karten je Gruppe; 'tank' ist der Honig, der noch im Bienengarten liegt und
   // erst abgefüllt werden muss (für Quests zählt nur das Regal).
@@ -224,6 +232,44 @@
                   <span class="need" class:ok={b.worthIt} class:partial={b.ready && !b.worthIt}>
                     {#if !b.ready}in {fmtDurationShort(b.readyIn / 60)}{:else if b.worthIt}bereit · lohnt{:else}bereit · warten{/if}
                   </span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
+      {#if round && !query && !onlyNeeded}
+        <section class="card">
+          <button class="head" onclick={() => toggle('park')} aria-expanded={!collapsed.park}>
+            <span class="icon">🏞</span>
+            <span class="label">Stadtpark erneuern</span>
+            <span class="count">{park.items.reduce((n, i) => n + i.count, 0)}</span>
+            <span class="chev">{collapsed.park ? '▸' : '▾'}</span>
+          </button>
+          {#if !collapsed.park}
+            <ul>
+              <li class="park" title={parkTitle}>
+                <span class="name">Einmal alles erneuern</span>
+                <span class="amount">−{fmt(park.cost)} wT</span>
+              </li>
+              <li class="park" title={`${fmt(park.hourly.money)} wT pro Stunde`}>
+                <span class="name">Kasse in {fmtDuration(round.hours * 60)}</span>
+                <span class="amount">+{fmt(round.income)} wT</span>
+              </li>
+              <li class="park total" title={`Die Kosten sind nach ${fmtDuration(round.paidAfter * 60)} wieder drin`}>
+                <span class="name">{round.profit >= 0 ? 'Gewinn' : 'Verlust'}</span>
+                <span class="amount">{fmt(Math.abs(round.profit))} wT</span>
+              </li>
+              <li class="park">
+                <span class="name">Punkte dazu</span>
+                <span class="amount">+{fmt(round.points)}</span>
+              </li>
+              {#each park.renewals as r (r.at)}
+                <li class="park next" title={new Date(r.at).toLocaleString('de-DE')}>
+                  <span class="name">
+                    {fmtClock(r.at)}: {r.count} {r.count === 1 ? 'Deko' : 'Dekos'} ({fmtUntil(r.at, now)})
+                  </span>
+                  <span class="amount">−{fmt(r.cost)} wT</span>
                 </li>
               {/each}
             </ul>
@@ -413,6 +459,16 @@
     gap: 0.5rem;
     padding: 0.32rem 0.9rem;
     font-size: 0.9rem;
+  }
+  li.park {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  li.park.total {
+    font-weight: 700;
+  }
+  li.park.next {
+    color: var(--muted);
+    font-size: 0.8rem;
   }
   li.boost {
     grid-template-columns: minmax(0, 1fr) 72px 96px;

@@ -95,6 +95,23 @@ export function boosterState(b, now) {
   return { ready, readyIn, growLeft, worthIt: ready && b.plants > 0 && growLeft != null && growLeft >= (b.needed ?? b.reduction) };
 }
 
+// Stadtpark aus dem Live-Stand: { items: [{ name, count, cost, duration }], cost, duration, hourly: { money, points,
+// parkpoints }, renewals: [{ at, count, cost }] }, Zeiten in Sekunden. parkRound: einmal alle Dekos erneuern und was die
+// Kasse bringt, bis sie ablaufen; null ohne Park oder ohne Kassenstand.
+export const park = live?.park ?? null;
+export function parkRound(p) {
+  if (!p?.hourly?.money) return null;
+  const hours = p.duration / 3600;
+  const income = Math.round(p.hourly.money * hours);
+  return {
+    hours,
+    income,
+    profit: income - p.cost,
+    points: Math.round(p.hourly.points * hours),
+    paidAfter: p.cost / p.hourly.money,
+  };
+}
+
 // Fortschritt = pro Reihe die Anzahl erledigter Quests. Read-only: kommt aus
 // src/data/progress.json; Reihen, die der Bot auslesen kann, überschreibt der
 // Live-Stand.

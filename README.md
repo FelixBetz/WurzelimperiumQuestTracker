@@ -88,6 +88,9 @@ Wachstums-Dekos (z. B. „Orgelspieler Olaf“, spart 6 h, 48 h Abklingzeit) ste
 „Bestand“ mit ihrer Abklingzeit. „Bereit · lohnt“ heißt: Die Deko ist bereit und mindestens
 90 % der Pflanzen in ihrem Garten wachsen noch mindestens 90 % der Zeit, die die Deko spart (bei 3 h also 2 h 42 min).
 
+„Stadtpark erneuern“ im selben Tab rechnet vor, was es kostet, alle Dekos einmal zu erneuern, was die Kasse bis zu
+ihrem Ablauf bringt und was übrig bleibt; darunter steht, wann welcher Teil dran ist (`park` im Live-Stand).
+
 Die Infinity-Quest (ab Level 22, bis Quest 500) steht oben im Tab „Nächste Quests“: erledigte
 Quests von 500, die aktuelle Quest mit Regal, Abgegebenem und Restkosten, und ob sie offen ist,
 abkühlt oder wartet, weil der Kontostand unter `infinityQuestLimit` aus der Notiz liegt.
