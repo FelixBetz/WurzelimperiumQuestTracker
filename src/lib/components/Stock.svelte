@@ -221,6 +221,30 @@
     <p class="empty">Nichts gefunden.</p>
   {:else}
     <div class="grid">
+      {#if harvestList.length && !query && !onlyNeeded}
+        <section class="card">
+          <button class="head" onclick={() => toggle('growing')} aria-expanded={!collapsed.growing}>
+            <span class="icon">🌾</span>
+            <span class="label">Wächst gerade</span>
+            <span class="count">{harvestList.length}</span>
+            <span class="chev">{collapsed.growing ? '▸' : '▾'}</span>
+          </button>
+          {#if !collapsed.growing}
+            <ul>
+              {#each harvestList as h (`${h.name}:${h.at}`)}
+                <li class="grow" title={harvestTitle(h)}>
+                  <span class="name">{h.name}</span>
+                  <span class="meta">{h.gardens?.length ? h.gardens.map((g) => `G${g}`).join(' ') : ''}</span>
+                  <span class="amount">{fmt(h.count)}</span>
+                  <span class="need" class:ok={fmtUntil(h.at, now) === 'fertig'}>
+                    {fmtUntil(h.at, now)}
+                  </span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
       {#if boosterRows.length && !query && !onlyNeeded}
         <section class="card">
           <button class="head" onclick={() => toggle('boosters')} aria-expanded={!collapsed.boosters}>
@@ -317,30 +341,6 @@
                   <span class="name">Platz {d.slot} fertig</span>
                   <span class="amount">
                     {new Date(d.at).toLocaleDateString('de-DE', { weekday: 'short' })} {fmtClock(d.at)}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </section>
-      {/if}
-      {#if harvestList.length && !query && !onlyNeeded}
-        <section class="card">
-          <button class="head" onclick={() => toggle('growing')} aria-expanded={!collapsed.growing}>
-            <span class="icon">🌾</span>
-            <span class="label">Wächst gerade</span>
-            <span class="count">{harvestList.length}</span>
-            <span class="chev">{collapsed.growing ? '▸' : '▾'}</span>
-          </button>
-          {#if !collapsed.growing}
-            <ul>
-              {#each harvestList as h (`${h.name}:${h.at}`)}
-                <li class="grow" title={harvestTitle(h)}>
-                  <span class="name">{h.name}</span>
-                  <span class="meta">{h.gardens?.length ? h.gardens.map((g) => `G${g}`).join(' ') : ''}</span>
-                  <span class="amount">{fmt(h.count)}</span>
-                  <span class="need" class:ok={fmtUntil(h.at, now) === 'fertig'}>
-                    {fmtUntil(h.at, now)}
                   </span>
                 </li>
               {/each}
