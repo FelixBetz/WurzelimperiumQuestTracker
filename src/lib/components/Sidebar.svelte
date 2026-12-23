@@ -1,6 +1,7 @@
 <script>
   import { sidebar, doneCount, progress, isLocked } from '../data.js';
   import { settings } from '../store.js';
+  import Cooldown from './Cooldown.svelte';
 
   let { selectedId, onselect } = $props();
 
@@ -61,6 +62,7 @@
     <span class="name">
       {#if locked(s)}<span class="lock" title={lockTitle(s)}>🔒</span>{/if}
       {s.name}
+      <Cooldown id={s.id} short />
     </span>
     <span class="stat">{done}/{total}</span>
     <span class="mini"><span class="mini-fill" style="width:{pct}%"></span></span>

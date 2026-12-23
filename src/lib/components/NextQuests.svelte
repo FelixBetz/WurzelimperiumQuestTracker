@@ -11,6 +11,7 @@
   import InfinityCard from "./InfinityCard.svelte";
   import YearQuestCard from "./YearQuestCard.svelte";
   import SeasonPassCard from "./SeasonPassCard.svelte";
+  import Cooldown from "./Cooldown.svelte";
   import { settings } from "../store.js";
   import { fmt, questLabel, rewardLabel, rewardIcon } from "../format.js";
 
@@ -56,6 +57,7 @@
             <span class="sname"
               >{row.s.group ? `${row.s.group} · ` : ""}{row.s.name}</span
             >
+            <span class="cool"><Cooldown id={row.s.id} /></span>
             <span class="scount">{row.done}/{row.total}</span>
           </div>
           <div class="qline">
@@ -146,6 +148,9 @@
     font-weight: 650;
     font-size: 0.95rem;
   }
+  .cool {
+    margin-left: auto;
+  }
   .scount {
     color: var(--muted);
     font-size: 0.78rem;
@@ -191,5 +196,17 @@
   .reward.shop.missing {
     color: var(--muted);
     font-weight: 500;
+  }
+  @media (max-width: 600px) {
+    .rowhead {
+      flex-wrap: wrap;
+    }
+    .cool {
+      order: 1;
+      flex-basis: 100%;
+    }
+    .cool:empty {
+      display: none;
+    }
   }
 </style>

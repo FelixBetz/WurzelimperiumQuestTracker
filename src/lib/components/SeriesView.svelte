@@ -2,6 +2,7 @@
   import { settings } from '../store.js';
   import { progress, doneCount } from '../data.js';
   import QuestCard from './QuestCard.svelte';
+  import Cooldown from './Cooldown.svelte';
 
   let { series } = $props();
 
@@ -28,6 +29,7 @@
       {#if series.minLevel}<span class="chip">ab Level {series.minLevel}{series.levelTitle ? ` · ${series.levelTitle}` : ''}</span>{/if}
       {#if series.location}<span class="chip">📍 {series.location}</span>{/if}
       {#if series.cooldownHours != null}<span class="chip">⏳ {series.cooldownHours === 0 ? 'kein Cooldown' : `${series.cooldownHours} h Cooldown`}</span>{/if}
+      <Cooldown id={series.id} />
       {#if series.premiumOnly}<span class="chip prem">★ Premium</span>{/if}
       {#if series.id === 'jahresquestreihe'}<span class="chip">📅 eine Quest je Monat, nur in ihrem Monat</span>{/if}
       {#if series.id === 'jahresquestreihe' && series.note}<span class="chip">🏆 {series.note}</span>{/if}

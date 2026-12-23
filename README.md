@@ -80,6 +80,10 @@ gleitende Mittelwert rechnet dabei mit allen Tagen, auch denen vor dem Zeitraum.
 Gesperrte Reihen, die der Bot kennt (Wassergarten, Recyclinghof usw.), schaltet der
 Live-Stand frei; der Rest bleibt in `progress.json` unter `locked`.
 
+Kühlt die nächste Quest einer Reihe noch ab, steht das mit der Restzeit im Tab „Nächste Quests“ und im Kopf der
+Reihe, in der Seitenleiste als ⏳ (`cooldowns` im Live-Stand). „Spätestens“ steht dort, wo das Spiel die Zeit nicht
+nennt und der Bot ab der bemerkten Abgabe rechnet.
+
 „Wächst gerade“ im Tab „Bestand“ steht ganz oben und zeigt eine Zeile je Erntegruppe (`harvests` im Live-Stand): Felder einer Pflanze,
 die innerhalb von 6 Minuten reif werden, so wie der Bot sie in einem Lauf erntet, mit den Gärten (G1 bis G4); die Zeit
 ist die des letzten Feldes, der Tooltip nennt das erste.

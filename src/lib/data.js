@@ -176,6 +176,10 @@ export function isLocked(s) {
   return lockedIds.has(s.id);
 }
 
+// Reihen, deren nächste Quest noch abkühlt: { seriesId: { until, exact } }, nur im Live-Stand.
+// exact: false = spätestens dann (das Spiel nennt die Zeit nicht, der Bot rechnet ab der bemerkten Abgabe).
+export const cooldowns = live?.cooldowns ?? {};
+
 const buildDate = import.meta.env?.VITE_BUILD_DATE || raw.generatedAt;
 
 export const meta = {
