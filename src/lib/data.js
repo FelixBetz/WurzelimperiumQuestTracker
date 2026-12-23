@@ -112,6 +112,27 @@ export function parkRound(p) {
   };
 }
 
+// Bonsais aus dem Live-Stand: { days, finished, cuts, earned, points, slots, scissors: { left, buyBelow, pack, price },
+// done: [{ slot, at }] }; die Summen gelten für die letzten vollen Tage (days), earned ist nach dem Kauf des nächsten
+// Baums, aber ohne Scheren. bonsaiPerDay: der Schnitt pro Tag; null ohne Protokoll.
+export const bonsai = live?.bonsai ?? null;
+export function bonsaiPerDay(b) {
+  if (!b?.days || !b.finished) return null;
+  const cuts = b.cuts / b.days;
+  const income = b.earned / b.days;
+  const scissors = (cuts * b.scissors.price) / b.scissors.pack;
+  return {
+    finished: b.finished / b.days,
+    each: b.earned / b.finished,
+    cuts,
+    income,
+    scissors,
+    profit: income - scissors,
+    points: b.points / b.days,
+    scissorDays: cuts ? Math.max(0, b.scissors.left - b.scissors.buyBelow) / cuts : null,
+  };
+}
+
 // Fortschritt = pro Reihe die Anzahl erledigter Quests. Read-only: kommt aus
 // src/data/progress.json; Reihen, die der Bot auslesen kann, überschreibt der
 // Live-Stand.

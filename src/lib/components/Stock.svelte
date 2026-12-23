@@ -17,6 +17,8 @@
     boosterState,
     park,
     parkRound,
+    bonsai,
+    bonsaiPerDay,
   } from '../data.js';
   import { settings } from '../store.js';
   import { fmt, fmtCompact, fmtUntil, fmtClock, fmtDuration, fmtDurationShort } from '../format.js';
@@ -63,6 +65,10 @@
   const parkTitle = park?.items
     .map((i) => `${i.count}× ${i.name}: ${fmt(i.cost)} wT, hält ${fmtDuration(i.duration / 60)}`)
     .join('\n');
+
+  // Bonsais: Verdienst pro Tag im Schnitt der letzten Tage
+  const perDay = bonsaiPerDay(bonsai);
+  const oneDigit = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
   // Karten je Gruppe; 'tank' ist der Honig, der noch im Bienengarten liegt und
   // erst abgefüllt werden muss (für Quests zählt nur das Regal).
@@ -270,6 +276,48 @@
                     {fmtClock(r.at)}: {r.count} {r.count === 1 ? 'Deko' : 'Dekos'} ({fmtUntil(r.at, now)})
                   </span>
                   <span class="amount">−{fmt(r.cost)} wT</span>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
+      {#if perDay && !query && !onlyNeeded}
+        <section class="card">
+          <button class="head" onclick={() => toggle('bonsai')} aria-expanded={!collapsed.bonsai}>
+            <span class="icon">🌳</span>
+            <span class="label">Bonsai pro Tag</span>
+            <span class="count" title="Bonsais in Arbeit">{bonsai.slots}</span>
+            <span class="chev">{collapsed.bonsai ? '▸' : '▾'}</span>
+          </button>
+          {#if !collapsed.bonsai}
+            <ul>
+              <li class="park" title={`Schnitt der letzten ${bonsai.days} vollen Tage; je Bonsai nach dem Kauf von Baum und Schale`}>
+                <span class="name">{oneDigit.format(perDay.finished)} fertig zu je {fmt(Math.round(perDay.each))} wT</span>
+                <span class="amount">+{fmt(Math.round(perDay.income))} wT</span>
+              </li>
+              <li class="park" title={`${fmt(bonsai.scissors.pack)} Scheren kosten ${fmt(bonsai.scissors.price)} wT`}>
+                <span class="name">Scheren für {oneDigit.format(perDay.cuts)} Schnitte</span>
+                <span class="amount">−{fmt(Math.round(perDay.scissors))} wT</span>
+              </li>
+              <li class="park total">
+                <span class="name">{perDay.profit >= 0 ? 'Gewinn' : 'Verlust'}</span>
+                <span class="amount">{fmt(Math.abs(Math.round(perDay.profit)))} wT</span>
+              </li>
+              <li class="park">
+                <span class="name">Punkte dazu</span>
+                <span class="amount">+{fmt(Math.round(perDay.points))}</span>
+              </li>
+              <li class="park next" title={`Der Bot kauft nach, wenn weniger als ${bonsai.scissors.buyBelow} da sind`}>
+                <span class="name">Scheren: noch {fmt(bonsai.scissors.left)}, Nachkauf in etwa {Math.round(perDay.scissorDays)} Tagen</span>
+                <span class="amount">−{fmt(bonsai.scissors.price)} wT</span>
+              </li>
+              {#each bonsai.done as d (d.slot)}
+                <li class="park next" title={fmtUntil(d.at, now)}>
+                  <span class="name">Platz {d.slot} fertig</span>
+                  <span class="amount">
+                    {new Date(d.at).toLocaleDateString('de-DE', { weekday: 'short' })} {fmtClock(d.at)}
+                  </span>
                 </li>
               {/each}
             </ul>
