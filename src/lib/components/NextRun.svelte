@@ -38,7 +38,8 @@
       (nach einem fehlgeschlagenen Lauf 10) und spätestens 60 Minuten nach dem letzten Lauf.
     </p>
     <ul>
-      {#each shown as t (t.key + t.text)}
+      <!-- Text und Zeit können mehrfach vorkommen (zwei Werkbänke: „Mine: Ring fertig“), daher ohne Schlüssel -->
+      {#each shown as t}
         <li class:due={t.due} class:info={!t.bot}>
           <span class="ico">{TIMER_ICON[t.key] ?? '•'}</span>
           <span class="txt">{t.text}</span>
