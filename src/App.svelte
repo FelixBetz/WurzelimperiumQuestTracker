@@ -18,7 +18,7 @@
   } from './lib/data.js';
   import { levelForecast } from './lib/levels.js';
   import { fmtDuration, fmtDurationShort, fmtShort, fmtUntil, fmt, fmtClock } from './lib/format.js';
-  import { settings } from './lib/store.js';
+  import { settings, unsaved } from './lib/store.js';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SeriesView from './lib/components/SeriesView.svelte';
   import Recommendations from './lib/components/Recommendations.svelte';
@@ -27,6 +27,7 @@
   import Stock from './lib/components/Stock.svelte';
   import Log from './lib/components/Log.svelte';
   import NextRun from './lib/components/NextRun.svelte';
+  import BotSettings from './lib/components/BotSettings.svelte';
 
   // Ansicht und Reihe stehen im Hash der URL (#/bestand, #/reihen/bonsai), damit
   // jeder Tab einen Link hat und Zurück/Vor im Browser funktioniert. Hash statt
@@ -38,6 +39,7 @@
     bestand: 'stock',
     protokoll: 'log',
     charts: 'charts',
+    einstellungen: 'settings',
   };
   const SLUGS = Object.fromEntries(Object.entries(VIEWS).map(([slug, v]) => [v, slug]));
 
@@ -49,7 +51,7 @@
   let route = $state(parseHash(location.hash));
   // Zuletzt gewählte Reihe bleibt erhalten, wenn man zwischen den Tabs wechselt.
   let lastSeriesId = $state(route.id ?? series[0].id);
-  let view = $derived(route.view); // 'series' | 'next' | 'reco' | 'stock' | 'log' | 'charts'
+  let view = $derived(route.view); // 'series' | 'next' | 'reco' | 'stock' | 'log' | 'charts' | 'settings'
   let selectedId = $derived(route.id ?? lastSeriesId);
 
   function onHashChange() {
@@ -135,12 +137,12 @@
     let busy = false;
     async function check() {
       const t = Date.now();
-      if (busy || document.hidden || t < from || t - lastCheck < 55_000) return;
+      if (busy || $unsaved || document.hidden || t < from || t - lastCheck < 55_000) return;
       busy = true;
       lastCheck = t;
       const updatedAt = await latestUpdatedAt();
       busy = false;
-      if (updatedAt && updatedAt !== live.updatedAt) location.reload();
+      if (updatedAt && updatedAt !== live.updatedAt && !$unsaved) location.reload();
     }
     const timer = setInterval(check, 15_000);
     document.addEventListener('visibilitychange', check);
@@ -224,6 +226,7 @@
     <button class:on={view === 'stock'} onclick={() => show('stock')}>Bestand</button>
     <button class:on={view === 'log'} onclick={() => show('log')}>Protokoll</button>
     <button class:on={view === 'charts'} onclick={() => show('charts')}>Charts</button>
+    <button class:on={view === 'settings'} onclick={() => show('settings')}>Einstellungen</button>
   </div>
 
   <!-- Eine schmale Leiste statt einzelner Pillen; Details stehen in den Tooltips. -->
@@ -318,6 +321,11 @@
     <h2 class="reco-title">Protokoll</h2>
     <NextRun {now} />
     <Log />
+  </main>
+{:else if view === 'settings'}
+  <main class="content wide">
+    <h2 class="reco-title">Einstellungen des Bots</h2>
+    <BotSettings />
   </main>
 {:else}
   <main class="content wide">

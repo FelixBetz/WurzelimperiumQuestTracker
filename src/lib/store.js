@@ -4,6 +4,9 @@
 import { writable } from 'svelte/store';
 import { level } from './data.js';
 
+// true, solange im Tab „Einstellungen“ etwas geändert ist: dann lädt sich die Seite nach einem Lauf nicht neu.
+export const unsaved = writable(false);
+
 export const settings = writable({
   // Startwert aus dem Live-Stand bzw. progress.json ("level").
   level,

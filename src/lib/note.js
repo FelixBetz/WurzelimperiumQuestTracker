@@ -1,0 +1,111 @@
+// Die Notiz im Spiel steuert den Bot (daily.py liest sie). Hier stehen alle Zeilen, die er kennt, mit seinem Standard:
+// Eine Zeile mit dem Standardwert ist unnötig und fehlt in der erzeugten Notiz.
+
+// Preise im Wasserpflanzen-Shop (Stand 2026-12-24); was fehlt, pflanzt der Bot nur aus dem Regal.
+export const AQUA_SHOP = {
+  'gelbe Teichrose': 13.8,
+  Wassersellerie: 28.36,
+  Krebsschere: 21.22,
+  Rohrkolben: 27.2,
+  Schilfsetzling: 1777,
+  Schilf: 7777,
+};
+
+export const GROUPS = [
+  {
+    title: '🌱 Gärten',
+    fields: [
+      { key: 'plants', type: 'plants', slots: 3, group: 'garden', def: [], label: 'Pflanzen', help: 'Pflanzt er der Reihe nach auf freie Felder, nur aus dem Regal.' },
+      { key: 'boosters', line: 'isBooster:', type: 'bool', def: false, label: 'Wachstums-Dekos auslösen', help: 'Nur wenn es sich für den Garten lohnt.' },
+      { key: 'wimpDeclineAbove', line: 'wimpDeclineAbove:', type: 'num', unit: 'wT', def: 0, label: 'Wimps ablehnen über', help: 'Große Aufträge kosten viel Bestand. 0: keine ablehnen.' },
+    ],
+  },
+  {
+    title: '💧 Wassergarten',
+    fields: [
+      { key: 'aqua', line: 'isAqua:', type: 'bool', def: false, label: 'Unkraut entfernen und bepflanzen', help: 'Ernten und gießen macht er immer.' },
+      { key: 'aquaPlants', line: 'aquaPlants:', type: 'plants', slots: 4, group: 'water', def: ['gelbe Teichrose', 'Sumpfdotterblume'], needs: 'aqua', label: 'Wasserpflanzen', help: 'Die ersten zuerst; jede kommt dorthin, wo sie wächst (Wasser oder Rand).' },
+      { key: 'aquaBuyLimit', line: 'aquaBuyLimit:', type: 'num', unit: 'wT', def: 0, spend: true, needs: 'aqua', label: 'Kauft je Lauf Pflanzen bis', help: '0: nur aus dem Regal.' },
+    ],
+  },
+  {
+    title: '⛏ Mine',
+    fields: [
+      { key: 'mine', line: 'isMine:', type: 'bool', def: true, label: 'Mine betreiben', help: 'Abbauen, Schmuck herstellen, Arbeiter füttern.' },
+      { key: 'mineBuyLimit', line: 'mineBuyLimit:', type: 'num', unit: 'wT', def: 1000, spend: true, needs: 'mine', label: 'Kauft je Lauf Futter bis', help: 'Nur wenn das Regal nichts übrig hat. 0: nur aus dem Regal.' },
+    ],
+  },
+  {
+    title: '🌳 Park, Bienen und Bonsai',
+    fields: [
+      { key: 'park', line: 'isPark:', type: 'bool', def: false, label: 'Stadtpark', help: 'Kasse leeren und abgelaufene Dekos neu kaufen.' },
+      { key: 'bees', line: 'bienen (1=2h,2=8h, 3=24h):', type: 'choice', def: -1, options: [[-1, 'aus'], [1, '2 Stunden'], [2, '8 Stunden'], [3, '24 Stunden']], label: 'Bienen ausschicken' },
+      { key: 'bonsaiCutLevel', line: 'bonsaiCutLvl:', type: 'num', min: 1, def: 2, label: 'Bonsai fertig ab Stufe' },
+      { key: 'bonsaiZen', line: 'bonsaiIsUseZen:', type: 'bool', def: false, label: 'Für Bonsais auch Zen-Punkte ausgeben' },
+    ],
+  },
+  {
+    title: '🎲 Spiele und Events',
+    fields: [
+      { key: 'minigames', line: 'isMiniGame:', type: 'bool', def: false, label: 'Minispiele' },
+      { key: 'seasonPass', line: 'isSeasonPass:', type: 'bool', def: true, label: 'Saisonale Reise', help: 'Gratis-Belohnungen abholen, Wimp-Aufgaben erledigen.' },
+      { key: 'snowball', line: 'isSnowball:', type: 'bool', def: true, label: 'Schneeballschlacht' },
+      { key: 'infinityLimit', line: 'infinityQuestLimit:', type: 'num', unit: 'wT', def: 300000, label: 'Infinity-Quest erst ab Kontostand', help: 'Darunter macht er keine; sie kosten viel Geld.' },
+    ],
+  },
+  {
+    title: '⏸ Bot',
+    fields: [{ key: 'stopped', line: 'isStop:', type: 'bool', def: false, label: 'Bot anhalten', help: 'Er macht dann nichts mehr, bis du ihn wieder einschaltest.' }],
+  },
+];
+export const FIELDS = GROUPS.flatMap((g) => g.fields);
+
+const number = new Intl.NumberFormat('de-DE');
+
+// Einstellungen eines Laufs (settings im Protokoll) als Werte der Seite. names: richtige Schreibweise der Pflanzen
+// (der Bot merkt sie sich klein geschrieben).
+export function fromRun(run, names = []) {
+  const byLower = new Map(names.map((n) => [n.toLowerCase(), n]));
+  const known = { ...run, bonsaiZen: (run.bonsaiPrices ?? []).includes('zen_points') };
+  return Object.fromEntries(
+    FIELDS.map((f) => {
+      const value = known[f.key] ?? f.def;
+      return [f.key, f.type === 'plants' ? value.map((n) => byLower.get(n.toLowerCase()) ?? n) : value];
+    }),
+  );
+}
+
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+export function changed(before, after) {
+  return FIELDS.filter((f) => !same(before[f.key], after[f.key])).map((f) => f.key);
+}
+
+export function toNote(values) {
+  return FIELDS.flatMap((f) => {
+    const value = values[f.key];
+    if (f.key === 'plants') return value.map((name, i) => `plant${i + 1}: ${name}`);
+    if (value == null || same(value, f.def) || (f.type === 'plants' && !value.length)) return [];
+    return [`${f.line} ${f.type === 'plants' ? value.join(', ') : value}`];
+  }).join('\n');
+}
+
+// Was wahrscheinlich ein Versehen ist (value null: leeres Zahlenfeld): [{key, text}]
+export function warnings(values, { money = null, known = [] } = {}) {
+  const names = new Set(known.map((n) => n.toLowerCase()));
+  return FIELDS.flatMap((f) => {
+    const value = values[f.key];
+    const warn = (text) => [{ key: f.key, text }];
+    if (f.needs && !values[f.needs]) return [];
+    if (f.key === 'stopped' && value) return warn('Der Bot macht damit gar nichts mehr.');
+    if (f.type === 'num' && value == null) return warn(`Ohne Zahl nimmt der Bot den Standard: ${number.format(f.def)}.`);
+    if (f.min && value < f.min) return warn(`Mindestens ${f.min}.`);
+    if (f.key === 'infinityLimit' && money != null && value <= money)
+      return warn('Dein Kontostand liegt darüber: Der Bot gibt sofort Geld für offene Infinity-Quests aus.');
+    if (f.spend && money != null && value > money) return warn('Das ist mehr als dein Kontostand, also praktisch kein Limit.');
+    if (f.type !== 'plants') return [];
+    if (!value.length) return f.def.length ? warn(`Ohne Auswahl nimmt der Bot ${f.def.join(' und ')}.`) : warn('Ohne Pflanze bleiben die Gärten nach der Ernte leer.');
+    const wrong = names.size ? value.filter((n) => !names.has(n.toLowerCase())) : [];
+    return wrong.length ? warn(`Unbekannte Pflanze: ${wrong.join(', ')}`) : [];
+  });
+}
