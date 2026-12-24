@@ -123,6 +123,17 @@ und Pflanzen (mit Suche: `findPlants` in `note.js`), und erzeugt daraus den Text
 fehlen darin. Das „?“ hinter einer Zeile erklärt sie. Die Seite selbst ändert nichts am Bot. Alle Zeilen und Standardwerte stehen in `src/lib/note.js`; ein neuer
 Schalter in `daily.py` gehört auch dort hinein.
 
+Der Anbauplan darin ist eine Liste von Aufträgen, oben zuerst: Questreihen (endlos oder bis zu einer Quest) und Pflanzen mit Menge (bis so viele im
+Regal liegen). Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die Felder; die übrigen füllen die Pflanzen in der Zeile
+darunter, in der Notiz stehen sie immer am Ende. Offene Quests kommen mit einem Klick in den Plan, alles andere durch Tippen („bonsai 70“,
+„basilikum 12000“, `findOrder` in `note.js`), die Reihenfolge ändert man durch Ziehen (am Handy mit Pfeilen). Unter jedem Auftrag steht, was noch fehlt
+und wann er etwa fertig ist: `src/lib/plan.js` entscheidet wie `plan.py` im Bot und spielt damit die nächsten Wochen
+durch (Regal, was gerade wächst, `crops` im Live-Stand mit Wachstumszeit, Ernte und Feldern je Pflanze und dem gemessenen Effekt des Gießens). Die Zeiten sind Schätzungen: ohne
+Wachstums-Dekos und ohne die Quest, die nach der nächsten Abgabe dazukommt. Eine Änderung an der Reihenfolge der Entscheidungen gehört in beide Dateien.
+
+Den Bedarf der Reihen, zu denen das Spiel dem Bot nichts sagt (Traditionelle, Kakteen, Mine, Wassergarten), bekommt er aus diesen Questdaten; nach einer Änderung an `src/data/quests.json` neu schreiben:
+`node scripts/botQuests.mjs <Ordner des Bots>`.
+
 Lokal: `VITE_STATUS_URL=https://... npm run dev`.
 
 ## Regalbestand (stock.json)

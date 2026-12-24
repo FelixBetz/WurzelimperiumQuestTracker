@@ -1,24 +1,32 @@
 <script>
-  import { live, stock } from '../data.js';
+  import { live, planSeries, stock } from '../data.js';
   import { AQUA_SHOP, FIELDS, GROUPS, changed, fromRun, toNote, warnings } from '../note.js';
   import { fmt } from '../format.js';
+  import { splitPlan } from '../plan.js';
   import { unsaved } from '../store.js';
-  import PlantPicker from './PlantPicker.svelte';
+  import NumberInput from './NumberInput.svelte';
+  import PlanList from './PlanList.svelte';
+  import PlantChips from './PlantChips.svelte';
 
   const names = Object.keys(stock.groups ?? {}).sort((a, b) => a.localeCompare(b, 'de'));
   const inGroup = (group) => names.filter((n) => stock.groups[n] === group);
-  const COLUMNS = [GROUPS.slice(0, 3), GROUPS.slice(3)];
+  const gardenPlants = inGroup('garden').filter((n) => live?.crops?.plants[n] ?? !live?.crops); // was sich pflanzen lässt
+  const seriesNames = planSeries.map((s) => s.name);
+  const known = [...names, ...seriesNames];
+  const [PLAN] = GROUPS; // der Anbauplan geht über die ganze Breite
+  const COLUMNS = [GROUPS.slice(1, 4), GROUPS.slice(4)];
 
   // Was der letzte Lauf aus der Notiz gelesen hat; ein neuer Lauf lädt die Seite neu (App.svelte)
-  const before = live?.settings ? fromRun(live.settings, names) : null;
-  let values = $state(before && { ...before });
+  const before = live?.settings ? fromRun(live.settings, known) : null;
+  const start = before && { ...before, plants: Object.values(splitPlan(before.plants, seriesNames)).flat() };
+  let values = $state(start);
   let copied = $state('');
   let noteBox = $state();
   let help = $state(''); // die Zeile, deren Erklärung offen ist
 
   let diff = $derived(values ? changed(before, values) : []);
   let note = $derived(values ? toNote(values) : '');
-  let hints = $derived(values ? warnings(values, { money: live?.money, known: names }) : []);
+  let hints = $derived(values ? warnings(values, { money: live?.money, known, series: seriesNames }) : []);
 
   // Solange etwas geändert ist, lädt sich die Seite nach einem Lauf nicht neu (App.svelte)
   $effect(() => {
@@ -30,29 +38,7 @@
     values = { ...values, [key]: value };
     copied = '';
   }
-  const addPlant = (f, name) => set(f.key, [...values[f.key], name]);
-  const removePlant = (f, i) => set(f.key, values[f.key].filter((_, k) => k !== i));
-  function moveUp(f, i) {
-    const list = [...values[f.key]];
-    [list[i - 1], list[i]] = [list[i], list[i - 1]];
-    set(f.key, list);
-  }
-  const numText = (value) => (value == null ? '' : fmt(value));
-  function setNumber(f, input) {
-    // Die Punkte wandern beim Tippen: die Schreibmarke bleibt hinter derselben Ziffer
-    const after = input.value.slice(input.selectionEnd).replace(/\D/g, '').length;
-    const digits = input.value.replace(/\D/g, '').slice(0, 9);
-    const value = digits ? Number(digits) : null;
-    set(f.key, value);
-    input.value = numText(value);
-    let pos = input.value.length;
-    for (let left = after; left > 0 && pos > 0; pos--) if (/\d/.test(input.value[pos - 1])) left--;
-    input.setSelectionRange(pos, pos);
-  }
-  function plantLabel(f, name) {
-    if (f.group !== 'water') return name;
-    return AQUA_SHOP[name] ? `${name} (${fmt(AQUA_SHOP[name])} wT)` : `${name} (nicht im Shop)`;
-  }
+  const plantLabel = (name) => (AQUA_SHOP[name] ? `${name} (${fmt(AQUA_SHOP[name])} wT)` : `${name} (nicht im Shop)`);
 
   async function copy() {
     try {
@@ -78,6 +64,15 @@
 
   <div class="cols">
     <div class="form">
+      <section class="wide" class:diff={diff.includes('plants')}>
+        <h3>{PLAN.title}</h3>
+        <small>
+          Oben zuerst: Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die freien Felder. Die Quests gibst du ab,
+          danach macht der Bot mit der nächsten der Reihe weiter.
+        </small>
+        <PlanList id="set-plants" entries={values.plants} plants={gardenPlants} onchange={(list) => set('plants', list)} />
+        {#each hints.filter((h) => h.key === 'plants') as h}<small class="hint">⚠ {h.text}</small>{/each}
+      </section>
       {#each COLUMNS as groups}
         <div>
           {#each groups as g (g.title)}
@@ -109,14 +104,12 @@
                     />
                   {:else if f.type === 'num'}
                     <span class="num">
-                      <input
+                      <NumberInput
                         id="set-{f.key}"
-                        type="text"
-                        inputmode="numeric"
                         disabled={off}
                         placeholder={f.def == null ? 'aus' : ''}
-                        value={numText(values[f.key])}
-                        oninput={(e) => setNumber(f, e.currentTarget)}
+                        value={values[f.key]}
+                        onvalue={(v) => set(f.key, v)}
                       />
                       {#if f.unit}<span class="unit">{f.unit}</span>{/if}
                     </span>
@@ -125,25 +118,15 @@
                       {#each f.options as [value, text]}<option {value}>{text}</option>{/each}
                     </select>
                   {:else}
-                    <div class="plants">
-                      {#each values[f.key] as name, i}
-                        <span class="plant" title={plantLabel(f, name)}>
-                          {#if i}
-                            <button class="move" disabled={off} title="Eins nach vorn" aria-label="{name} eins nach vorn" onclick={() => moveUp(f, i)}>‹</button>
-                          {/if}
-                          <span>{name}</span>
-                          <button disabled={off} title="Entfernen" aria-label="{name} entfernen" onclick={() => removePlant(f, i)}>✕</button>
-                        </span>
-                      {/each}
-                      <PlantPicker
-                        id="set-{f.key}"
-                        label="{f.label}: suchen und hinzufügen"
-                        names={inGroup(f.group).filter((n) => !values[f.key].includes(n))}
-                        text={(n) => plantLabel(f, n)}
-                        disabled={off}
-                        onpick={(n) => addPlant(f, n)}
-                      />
-                    </div>
+                    <PlantChips
+                      id="set-{f.key}"
+                      label={f.label}
+                      values={values[f.key]}
+                      names={inGroup(f.group)}
+                      text={plantLabel}
+                      disabled={off}
+                      onchange={(list) => set(f.key, list)}
+                    />
                   {/if}
                   {#if help === f.key}<small>{f.help}</small>{/if}
                   {#each hints.filter((h) => h.key === f.key) as h}<small class="hint">⚠ {h.text}</small>{/each}
@@ -158,7 +141,7 @@
     <aside>
       <div class="head">
         <h3>Notiz</h3>
-        {#if diff.length}<button onclick={() => { values = { ...before }; copied = ''; }}>Zurücksetzen</button>{/if}
+        {#if diff.length}<button onclick={() => { values = start; copied = ''; }}>Zurücksetzen</button>{/if}
         <button class="primary" onclick={copy}>{copied === 'ok' ? '✓ Kopiert' : 'Kopieren'}</button>
       </div>
       <textarea bind:this={noteBox} readonly rows={note.split('\n').length + 1} aria-label="Erzeugte Notiz" value={note}></textarea>
@@ -217,6 +200,12 @@
     font-size: 0.95rem;
     margin: 0;
   }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  .wide.diff {
+    box-shadow: inset 3px 0 var(--accent), var(--shadow);
+  }
   .row {
     display: flex;
     justify-content: space-between;
@@ -269,12 +258,6 @@
     align-items: center;
     gap: 0.3rem;
   }
-  .num input {
-    width: 6.6rem;
-    padding: 0.15rem 0.45rem;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
   .unit {
     color: var(--muted);
     font-size: 0.8rem;
@@ -287,39 +270,6 @@
     border-radius: 7px;
     padding: 0.15rem 0.35rem;
     max-width: 100%;
-  }
-  .plants {
-    position: relative; /* daran hängt die Liste der Suche */
-    flex-basis: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    padding-bottom: 0.2rem;
-  }
-  .plant {
-    display: inline-flex;
-    align-items: center;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 0 0.1rem;
-  }
-  .plant > span {
-    padding: 0 0.2rem 0 0.35rem;
-  }
-  .plant button {
-    border: 0;
-    background: none;
-    color: var(--muted);
-    padding: 0.15rem 0.35rem;
-    line-height: 1.3;
-  }
-  .plant .move {
-    font-size: 1.2rem;
-    line-height: 0.9;
-  }
-  .plant button:hover:enabled {
-    color: var(--accent-strong);
   }
   .switch {
     appearance: none;
@@ -399,9 +349,6 @@
     .help {
       width: 1.6rem;
       height: 1.6rem;
-    }
-    .plant button {
-      padding: 0.35rem 0.6rem;
     }
   }
 </style>

@@ -747,6 +747,42 @@ export const earnedRewards = (() => {
   return { taler, punkte };
 })();
 
+// Für den Anbauplan (plan.js): die Reihen, deren Quests der Bot bepflanzen kann (SERIES in plan.py), mit der aktuellen
+// Quest und dem, was ihr noch fehlt: [{ name, nr (null: Reihe fertig), last, needs: { Gartenpflanze: Menge }, others: {
+// Name: Menge } = nicht aus den Gärten und nicht (oder nicht bekannt) im Regal, until: Ende des Cooldowns oder null }]
+const PLAN_SERIES = [
+  'traditionelle-questreihe',
+  'kakteenquestreihe-echino-reihe',
+  'kakteenquestreihe-bighead-reihe',
+  'kakteenquestreihe-opuntia-reihe',
+  'kakteenquestreihe-saguaro-reihe',
+  'bonsai',
+  'stadtpark',
+  'bienengarten',
+  'mine',
+  'wassergarten',
+];
+export const planSeries = PLAN_SERIES.map((id) => {
+  const s = seriesById.get(id);
+  const quest = currentQuest(s, progress);
+  const needs = {};
+  const others = {};
+  for (const r of quest?.requirements ?? []) {
+    const amount = openAmount(quest, r);
+    const key = resolveStockKey(r.item);
+    const name = stockNameByKey.get(key) ?? r.item;
+    if (live?.crops?.plants[name]) {
+      if (amount) needs[name] = amount;
+    } else if (!isCurrencyItem(r.item) && amount > (stockLookup.get(key) ?? 0)) others[name] = amount;
+  }
+  return { name: s.name, nr: quest?.nr ?? null, last: s.quests.length, needs, others, until: cooldowns[id]?.until ?? null };
+});
+
+// Die Gärten für die Vorschau des Anbauplans; null ohne Live-Stand (oder von einem älteren Bot ohne crops)
+export const planGarden = live?.crops
+  ? { ...live.crops, stock: stock.items, growing: (harvests ?? []).map((h) => ({ name: h.name, count: h.count, at: new Date(h.at).getTime() })) }
+  : null;
+
 // Bereits verbrauchte Gegenstände aus allen erledigten Quests (alle Reihen),
 // Singular/Plural zusammengeführt und ohne Währungs-Pseudo-Items. Absteigend
 // sortiert, die Komponente greift sich davon die Top N.

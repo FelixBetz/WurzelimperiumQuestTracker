@@ -2,13 +2,24 @@
   // Suchfeld mit Vorschlägen: tippen, mit den Pfeiltasten oder der Maus wählen; danach ist es bereit für die nächste
   import { findPlants } from '../note.js';
 
-  let { id, label, names, text = (name) => name, disabled = false, onpick } = $props();
+  // find(Eingabe) liefert die Vorschläge, text(Vorschlag, Eingabe) ihre Beschriftung. Gibt onpick(Vorschlag, Eingabe) einen
+  // Text zurück, bleibt er im Feld stehen: Da fehlt noch etwas.
+  let {
+    id,
+    label,
+    names = [],
+    find = (query) => findPlants(names, query),
+    text = (name) => name,
+    placeholder = '+ Pflanze suchen',
+    disabled = false,
+    onpick,
+  } = $props();
 
   let query = $state('');
   let open = $state(false);
   let active = $state(-1); // der markierte Vorschlag, Enter nimmt ihn; ohne Eingabe erst nach einer Pfeiltaste
   let list = $state();
-  let hits = $derived(findPlants(names, query));
+  let hits = $derived(find(query));
 
   function show() {
     open = true;
@@ -21,8 +32,10 @@
     query = '';
   }
   function pick(name) {
-    close();
-    onpick(name);
+    const left = onpick(name, query);
+    if (left == null) return close();
+    query = left;
+    active = 0;
   }
   function mark(i) {
     active = Math.max(0, Math.min(i, hits.length - 1));
@@ -45,7 +58,7 @@
     {id}
     type="text"
     role="combobox"
-    placeholder="+ Pflanze suchen"
+    {placeholder}
     autocomplete="off"
     spellcheck="false"
     aria-label={label}
@@ -65,9 +78,9 @@
     <ul id="{id}-list" role="listbox" aria-label={label} bind:this={list} onmousedown={(e) => e.preventDefault()}>
       {#each hits as name, i (name)}
         <!-- svelte-ignore a11y_click_events_have_key_events (die Tasten behandelt das Suchfeld) -->
-        <li id="{id}-{i}" role="option" aria-selected={i === active} onclick={() => pick(name)}>{text(name)}</li>
+        <li id="{id}-{i}" role="option" aria-selected={i === active} onclick={() => pick(name)}>{text(name, query)}</li>
       {:else}
-        <li class="none" role="option" aria-selected="false" aria-disabled="true">Keine Pflanze gefunden</li>
+        <li class="none" role="option" aria-selected="false" aria-disabled="true">Nichts gefunden</li>
       {/each}
     </ul>
   {/if}
@@ -76,14 +89,14 @@
 <style>
   .picker {
     flex: 1 1 9rem;
-    max-width: 14rem;
+    max-width: var(--picker-width, 14rem);
   }
   input {
     width: 100%;
     padding: 0.15rem 0.45rem;
   }
   ul {
-    /* so breit wie die Zeile der Pflanzen (.plants in BotSettings.svelte), sonst ragt sie am Handy aus dem Bild */
+    /* so breit wie das Element darum mit position: relative, sonst ragt sie am Handy aus dem Bild */
     position: absolute;
     z-index: 5; /* über den Karten darunter, unter der Kopfzeile */
     top: 100%;

@@ -1,6 +1,8 @@
 // Die Notiz im Spiel steuert den Bot (daily.py liest sie). Hier stehen alle Zeilen, die er kennt, mit seinem Standard:
 // Eine Zeile mit dem Standardwert ist unnötig und fehlt in der erzeugten Notiz.
 
+import { formatEntry, parseEntry } from './plan.js';
+
 // Preise im Wasserpflanzen-Shop (Stand 2026-12-24); was fehlt, pflanzt der Bot nur aus dem Regal.
 export const AQUA_SHOP = {
   'gelbe Teichrose': 13.8,
@@ -13,9 +15,12 @@ export const AQUA_SHOP = {
 
 export const GROUPS = [
   {
-    title: '🌱 Gärten',
+    title: '🌱 Anbauplan',
+    fields: [{ key: 'plants', line: 'plants:', type: 'plan', def: [], label: 'Anbauplan' }],
+  },
+  {
+    title: '🌻 Gärten',
     fields: [
-      { key: 'plants', line: 'plants:', type: 'plants', group: 'garden', def: [], label: 'Pflanzen', help: 'Die erste füllt alle freien Felder; die nächste kommt erst dran, wenn das Regal davon leer ist.' },
       { key: 'boosters', line: 'isBooster:', type: 'bool', def: false, label: 'Wachstums-Dekos auslösen', help: 'Nur wenn es sich für den Garten lohnt.' },
       { key: 'wimpDeclineAbove', line: 'wimpDeclineAbove:', type: 'num', unit: 'wT', def: 0, label: 'Wimps ablehnen über', help: 'Große Aufträge kosten viel Bestand. 0: keine ablehnen.' },
     ],
@@ -62,15 +67,22 @@ export const FIELDS = GROUPS.flatMap((g) => g.fields);
 
 const number = new Intl.NumberFormat('de-DE');
 
-// Einstellungen eines Laufs (settings im Protokoll) als Werte der Seite. names: richtige Schreibweise der Pflanzen
-// (der Bot merkt sie sich klein geschrieben).
+// Einstellungen eines Laufs (settings im Protokoll) als Werte der Seite. names: richtige Schreibweise der Pflanzen und
+// Questreihen (in der Notiz ist sie egal).
 export function fromRun(run, names = []) {
   const byLower = new Map(names.map((n) => [n.toLowerCase(), n]));
   const known = { ...run, bonsaiZen: (run.bonsaiPrices ?? []).includes('zen_points') };
   return Object.fromEntries(
     FIELDS.map((f) => {
       const value = known[f.key] ?? f.def;
-      return [f.key, f.type === 'plants' ? value.map((n) => byLower.get(n.toLowerCase()) ?? n) : value];
+      if (f.type !== 'plants' && f.type !== 'plan') return [f.key, value];
+      return [
+        f.key,
+        value.map((entry) => {
+          const { name, limit } = f.type === 'plan' ? parseEntry(entry) : { name: entry, limit: null };
+          return formatEntry({ name: byLower.get(name.toLowerCase()) ?? name, limit });
+        }),
+      ];
     }),
   );
 }
@@ -97,6 +109,12 @@ export function findPlants(names, query) {
     .map(([, name]) => name);
 }
 
+// Eingabe für einen Auftrag im Anbauplan, "bonsai 70" oder "basilikum bis 12.000": { hits, limit (null: keine Zahl) }
+export function findOrder(names, query) {
+  const [, name, limit] = query.trim().match(/^(.*?)(?:\s+bis)?(?:\s+(\d[\d.]*))?$/i);
+  return { hits: findPlants(names, name), limit: limit ? Number(limit.replaceAll('.', '')) : null };
+}
+
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 export function changed(before, after) {
@@ -106,13 +124,15 @@ export function changed(before, after) {
 export function toNote(values) {
   return FIELDS.flatMap((f) => {
     const value = values[f.key];
-    if (value == null || same(value, f.def) || (f.type === 'plants' && !value.length)) return [];
-    return [`${f.line} ${f.type === 'plants' ? value.join(', ') : value}`];
+    if (value == null || same(value, f.def)) return [];
+    if (!Array.isArray(value)) return [`${f.line} ${value}`];
+    return value.length ? [`${f.line} ${value.join(', ')}`] : [];
   }).join('\n');
 }
 
 // Was wahrscheinlich ein Versehen ist (value null: leeres Zahlenfeld, bei def null heißt das aus): [{key, text}]
-export function warnings(values, { money = null, known = [] } = {}) {
+// known: alle Pflanzen und Questreihen, series: nur die Questreihen
+export function warnings(values, { money = null, known = [], series = [] } = {}) {
   const names = new Set(known.map((n) => n.toLowerCase()));
   return FIELDS.flatMap((f) => {
     const value = values[f.key];
@@ -124,9 +144,13 @@ export function warnings(values, { money = null, known = [] } = {}) {
     if (f.key === 'infinityLimit' && money != null && value <= money)
       return warn('Dein Kontostand liegt darüber: Der Bot gibt sofort Geld für offene Infinity-Quests aus.');
     if (f.spend && money != null && value > money) return warn('Das ist mehr als dein Kontostand, also praktisch kein Limit.');
-    if (f.type !== 'plants') return [];
-    if (!value.length) return f.def.length ? warn(`Ohne Auswahl nimmt der Bot ${f.def.join(' und ')}.`) : warn('Ohne Pflanze bleiben die Gärten nach der Ernte leer.');
-    const wrong = names.size ? value.filter((n) => !names.has(n.toLowerCase())) : [];
-    return wrong.length ? warn(`Unbekannte Pflanze: ${wrong.join(', ')}`) : [];
+    if (f.type !== 'plants' && f.type !== 'plan') return [];
+    if (!value.length) return f.def.length ? warn(`Ohne Auswahl nimmt der Bot ${f.def.join(' und ')}.`) : warn('Ohne Eintrag bleiben die Gärten nach der Ernte leer.');
+    const entries = f.type === 'plan' ? value.map(parseEntry) : value.map((name) => ({ name, limit: null }));
+    const wrong = names.size ? entries.filter((e) => !names.has(e.name.toLowerCase())).map((e) => e.name) : [];
+    if (wrong.length) return warn(`Kennt der Bot nicht: ${wrong.join(', ')}`);
+    if (f.type === 'plan' && !entries.some((e) => e.limit == null && !series.includes(e.name)))
+      return warn('Ohne Pflanze für die übrigen Felder bleiben sie leer, sobald für alle Aufträge genug wächst.');
+    return [];
   });
 }
