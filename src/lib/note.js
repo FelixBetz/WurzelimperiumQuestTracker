@@ -75,6 +75,28 @@ export function fromRun(run, names = []) {
   );
 }
 
+// Suche nach einer Pflanze: jedes Wort muss vorkommen, Umlaute gehen auch als a oder ae. Was mit der Eingabe anfängt,
+// steht vorn, danach Wortanfänge, dann der Rest; sonst bleibt die Reihenfolge.
+const spelled = { ä: 'ae', ö: 'oe', ü: 'ue' };
+const plain = (text) => text.toLowerCase().replaceAll('ß', 'ss').normalize('NFD').replace(/\p{M}/gu, '');
+const spellings = (name) => [plain(name), plain(name.toLowerCase().replace(/[äöü]/g, (c) => spelled[c]))];
+export function findPlants(names, query) {
+  const q = plain(query.trim());
+  const words = q.split(/\s+/);
+  const rank = (name) => {
+    const forms = spellings(name);
+    if (!forms.some((s) => words.every((w) => s.includes(w)))) return -1;
+    if (forms.includes(q)) return 0;
+    if (forms.some((s) => s.startsWith(q))) return 1;
+    return forms.some((s) => ` ${s}`.includes(` ${q}`)) ? 2 : 3;
+  };
+  return names
+    .map((name) => [q ? rank(name) : 0, name])
+    .filter(([r]) => r >= 0)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, name]) => name);
+}
+
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 export function changed(before, after) {

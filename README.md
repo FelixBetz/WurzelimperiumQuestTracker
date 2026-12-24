@@ -119,7 +119,7 @@ gestarteten Schmuck und den Maulwurf, wenn er eine neue Ebene gräbt. Der nächs
 Feldern, fertigem Schmuck und fertigen Ebenen.
 
 Der Tab „Einstellungen“ zeigt, was der Bot beim letzten Lauf aus der Notiz im Spiel gelesen hat (`settings` im Live-Stand), mit Schaltern, Limits
-und Pflanzen zur Auswahl, und erzeugt daraus den Text zum Kopieren in die Notiz. Zeilen mit dem Standardwert des Bots
+und Pflanzen (mit Suche: `findPlants` in `note.js`), und erzeugt daraus den Text zum Kopieren in die Notiz. Zeilen mit dem Standardwert des Bots
 fehlen darin. Das „?“ hinter einer Zeile erklärt sie. Die Seite selbst ändert nichts am Bot. Alle Zeilen und Standardwerte stehen in `src/lib/note.js`; ein neuer
 Schalter in `daily.py` gehört auch dort hinein.
 

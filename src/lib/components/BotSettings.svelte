@@ -3,6 +3,7 @@
   import { AQUA_SHOP, FIELDS, GROUPS, changed, fromRun, toNote, warnings } from '../note.js';
   import { fmt } from '../format.js';
   import { unsaved } from '../store.js';
+  import PlantPicker from './PlantPicker.svelte';
 
   const names = Object.keys(stock.groups ?? {}).sort((a, b) => a.localeCompare(b, 'de'));
   const inGroup = (group) => names.filter((n) => stock.groups[n] === group);
@@ -29,10 +30,7 @@
     values = { ...values, [key]: value };
     copied = '';
   }
-  function addPlant(f, select) {
-    set(f.key, [...values[f.key], select.value]);
-    select.value = '';
-  }
+  const addPlant = (f, name) => set(f.key, [...values[f.key], name]);
   const removePlant = (f, i) => set(f.key, values[f.key].filter((_, k) => k !== i));
   function moveUp(f, i) {
     const list = [...values[f.key]];
@@ -137,12 +135,14 @@
                           <button disabled={off} title="Entfernen" aria-label="{name} entfernen" onclick={() => removePlant(f, i)}>✕</button>
                         </span>
                       {/each}
-                      <select id="set-{f.key}" aria-label="{f.label}: hinzufügen" disabled={off} value="" onchange={(e) => addPlant(f, e.currentTarget)}>
-                        <option value="">+ Pflanze</option>
-                        {#each inGroup(f.group).filter((n) => !values[f.key].includes(n)) as n (n)}
-                          <option value={n}>{plantLabel(f, n)}</option>
-                        {/each}
-                      </select>
+                      <PlantPicker
+                        id="set-{f.key}"
+                        label="{f.label}: suchen und hinzufügen"
+                        names={inGroup(f.group).filter((n) => !values[f.key].includes(n))}
+                        text={(n) => plantLabel(f, n)}
+                        disabled={off}
+                        onpick={(n) => addPlant(f, n)}
+                      />
                     </div>
                   {/if}
                   {#if help === f.key}<small>{f.help}</small>{/if}
@@ -289,14 +289,12 @@
     max-width: 100%;
   }
   .plants {
+    position: relative; /* daran hängt die Liste der Suche */
     flex-basis: 100%;
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
     padding-bottom: 0.2rem;
-  }
-  .plants select {
-    width: 6.3rem;
   }
   .plant {
     display: inline-flex;
@@ -404,9 +402,6 @@
     }
     .plant button {
       padding: 0.35rem 0.6rem;
-    }
-    .plants select {
-      padding: 0.35rem;
     }
   }
 </style>
