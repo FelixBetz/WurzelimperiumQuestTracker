@@ -50,7 +50,7 @@ export const GROUPS = [
       { key: 'minigames', line: 'isMiniGame:', type: 'bool', def: false, label: 'Minispiele' },
       { key: 'seasonPass', line: 'isSeasonPass:', type: 'bool', def: true, label: 'Saisonale Reise', help: 'Gratis-Belohnungen abholen, Wimp-Aufgaben erledigen.' },
       { key: 'snowball', line: 'isSnowball:', type: 'bool', def: true, label: 'Schneeballschlacht' },
-      { key: 'infinityLimit', line: 'infinityQuestLimit:', type: 'num', unit: 'wT', def: 300000, label: 'Infinity-Quest erst ab Kontostand', help: 'Darunter macht er keine; sie kosten viel Geld.' },
+      { key: 'infinityLimit', line: 'infinityQuestLimit:', type: 'num', unit: 'wT', def: null, label: 'Infinity-Quest ab Kontostand', help: 'Leer: aus. Sonst macht er sie, sobald du so viel hast; sie kosten viel Geld.' },
     ],
   },
   {
@@ -89,7 +89,7 @@ export function toNote(values) {
   }).join('\n');
 }
 
-// Was wahrscheinlich ein Versehen ist (value null: leeres Zahlenfeld): [{key, text}]
+// Was wahrscheinlich ein Versehen ist (value null: leeres Zahlenfeld, bei def null heißt das aus): [{key, text}]
 export function warnings(values, { money = null, known = [] } = {}) {
   const names = new Set(known.map((n) => n.toLowerCase()));
   return FIELDS.flatMap((f) => {
@@ -97,7 +97,7 @@ export function warnings(values, { money = null, known = [] } = {}) {
     const warn = (text) => [{ key: f.key, text }];
     if (f.needs && !values[f.needs]) return [];
     if (f.key === 'stopped' && value) return warn('Der Bot macht damit gar nichts mehr.');
-    if (f.type === 'num' && value == null) return warn(`Ohne Zahl nimmt der Bot den Standard: ${number.format(f.def)}.`);
+    if (f.type === 'num' && value == null) return f.def == null ? [] : warn(`Ohne Zahl nimmt der Bot den Standard: ${number.format(f.def)}.`);
     if (f.min && value < f.min) return warn(`Mindestens ${f.min}.`);
     if (f.key === 'infinityLimit' && money != null && value <= money)
       return warn('Dein Kontostand liegt darüber: Der Bot gibt sofort Geld für offene Infinity-Quests aus.');

@@ -106,6 +106,7 @@
                     type="text"
                     inputmode="numeric"
                     disabled={off}
+                    placeholder={f.def == null ? 'aus' : ''}
                     value={numText(values[f.key])}
                     oninput={(e) => setNumber(f, e.currentTarget)}
                   />

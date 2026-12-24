@@ -98,7 +98,8 @@ ihrem Ablauf bringt und was übrig bleibt; darunter steht, wann welcher Teil dra
 
 Die Infinity-Quest (ab Level 22, bis Quest 500) steht oben im Tab „Nächste Quests“: erledigte
 Quests von 500, die aktuelle Quest mit Regal, Abgegebenem und Restkosten, und ob sie offen ist,
-abkühlt oder wartet, weil der Kontostand unter `infinityQuestLimit` aus der Notiz liegt.
+abkühlt, beim Bot ausgeschaltet ist (keine Zahl bei `infinityQuestLimit` in der Notiz) oder wartet,
+weil der Kontostand darunter liegt.
 Darüber steht die Jahresquestreihe im Wurzeltal (eine Quest je Monat): erledigte Monate und die Quest
 dieses Monats mit Regal, Abgegebenem und Restkosten. Der Bot liest sie nur; abgeben musst du selbst.
 Unter der Infinity-Quest steht die Saisonale Reise: Punkte, Stufe von 30, Ende der Saison, die nächste

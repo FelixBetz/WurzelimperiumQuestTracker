@@ -338,7 +338,7 @@
       `Bienen ${bees}`,
       `Minispiele ${st.minigames ? 'an' : 'aus'}`,
       st.boosters != null ? `Wachstums-Dekos ${st.boosters ? 'an' : 'aus'}` : null,
-      st.infinityLimit != null ? `Infinity ab ${fmt(st.infinityLimit)} wT` : null,
+      st.infinityLimit != null ? `Infinity ab ${fmt(st.infinityLimit)} wT` : 'infinityLimit' in st ? 'Infinity aus' : null,
       st.wimpDeclineAbove > 0 ? `Wimps über ${fmt(st.wimpDeclineAbove)} wT ablehnen` : null,
       st.seasonPass === false ? 'Saisonale Reise aus' : null,
       st.snowball === false ? 'Schneeballschlacht aus' : null,
