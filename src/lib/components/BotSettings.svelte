@@ -33,6 +33,11 @@
     else list.splice(i, 1);
     set(f.key, list);
   }
+  function moveUp(f, i) {
+    const list = [...values[f.key]];
+    [list[i - 1], list[i]] = [list[i], list[i - 1]];
+    set(f.key, list);
+  }
   const numText = (value) => (value == null ? '' : fmt(value));
   function setNumber(f, input) {
     // Die Punkte wandern beim Tippen: die Schreibmarke bleibt hinter derselben Ziffer
@@ -111,21 +116,31 @@
                   </select>
                 {:else}
                   <div class="plants">
-                    {#each { length: Math.min(f.slots, values[f.key].length + 1) } as _, i}
+                    {#each { length: values[f.key].length + 1 } as _, i}
                       {@const name = values[f.key][i] ?? ''}
-                      <select
-                        id={i ? undefined : `set-${f.key}`}
-                        aria-label="{f.label} {i + 1}"
-                        disabled={off}
-                        value={name}
-                        onchange={(e) => setPlant(f, i, e.currentTarget.value)}
-                      >
-                        <option value="">{name ? '✕ entfernen' : '+ Pflanze'}</option>
-                        {#if name && !inGroup(f.group).includes(name)}<option value={name}>{name}</option>{/if}
-                        {#each inGroup(f.group) as n (n)}
-                          <option value={n} disabled={n !== name && values[f.key].includes(n)}>{plantLabel(f, n)}</option>
-                        {/each}
-                      </select>
+                      <div class="plant">
+                        <select
+                          id={i ? undefined : `set-${f.key}`}
+                          aria-label="{f.label} {i + 1}"
+                          disabled={off}
+                          value={name}
+                          onchange={(e) => setPlant(f, i, e.currentTarget.value)}
+                        >
+                          <option value="">{name ? '✕ entfernen' : '+ Pflanze'}</option>
+                          {#if name && !inGroup(f.group).includes(name)}<option value={name}>{name}</option>{/if}
+                          {#each inGroup(f.group) as n (n)}
+                            <option value={n} disabled={n !== name && values[f.key].includes(n)}>{plantLabel(f, n)}</option>
+                          {/each}
+                        </select>
+                        <button
+                          class="up"
+                          class:none={!i || !name}
+                          disabled={off || !i || !name}
+                          title="Eins nach oben"
+                          aria-label="{name || 'Pflanze'} eins nach oben"
+                          onclick={() => moveUp(f, i)}>↑</button
+                        >
+                      </div>
                     {/each}
                   </div>
                 {/if}
@@ -253,6 +268,17 @@
     width: 17.5rem;
     max-width: 100%;
   }
+  .plant {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem;
+  }
+  .up {
+    padding: 0.2rem 0.55rem;
+  }
+  .up.none {
+    visibility: hidden;
+  }
   .switch {
     appearance: none;
     width: 2.6rem;
@@ -288,6 +314,7 @@
   textarea {
     width: 100%;
     resize: vertical;
+    field-sizing: content; /* so hoch wie der Text, auch bei umgebrochenen Zeilen */
     font: 0.8rem/1.5 ui-monospace, Consolas, monospace;
     color: var(--text);
     background: var(--panel-2);

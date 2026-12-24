@@ -15,7 +15,7 @@ export const GROUPS = [
   {
     title: '🌱 Gärten',
     fields: [
-      { key: 'plants', type: 'plants', slots: 3, group: 'garden', def: [], label: 'Pflanzen', help: 'Pflanzt er der Reihe nach auf freie Felder, nur aus dem Regal.' },
+      { key: 'plants', line: 'plants:', type: 'plants', group: 'garden', def: [], label: 'Pflanzen', help: 'Die erste füllt alle freien Felder; die nächste kommt erst dran, wenn das Regal davon leer ist.' },
       { key: 'boosters', line: 'isBooster:', type: 'bool', def: false, label: 'Wachstums-Dekos auslösen', help: 'Nur wenn es sich für den Garten lohnt.' },
       { key: 'wimpDeclineAbove', line: 'wimpDeclineAbove:', type: 'num', unit: 'wT', def: 0, label: 'Wimps ablehnen über', help: 'Große Aufträge kosten viel Bestand. 0: keine ablehnen.' },
     ],
@@ -24,7 +24,7 @@ export const GROUPS = [
     title: '💧 Wassergarten',
     fields: [
       { key: 'aqua', line: 'isAqua:', type: 'bool', def: false, label: 'Unkraut entfernen und bepflanzen', help: 'Ernten und gießen macht er immer.' },
-      { key: 'aquaPlants', line: 'aquaPlants:', type: 'plants', slots: 4, group: 'water', def: ['gelbe Teichrose', 'Sumpfdotterblume'], needs: 'aqua', label: 'Wasserpflanzen', help: 'Die ersten zuerst; jede kommt dorthin, wo sie wächst (Wasser oder Rand).' },
+      { key: 'aquaPlants', line: 'aquaPlants:', type: 'plants', group: 'water', def: ['gelbe Teichrose', 'Sumpfdotterblume'], needs: 'aqua', label: 'Wasserpflanzen', help: 'Die ersten zuerst; jede kommt dorthin, wo sie wächst (Wasser oder Rand).' },
       { key: 'aquaBuyLimit', line: 'aquaBuyLimit:', type: 'num', unit: 'wT', def: 0, spend: true, needs: 'aqua', label: 'Kauft je Lauf Pflanzen bis', help: '0: nur aus dem Regal.' },
     ],
   },
@@ -84,7 +84,6 @@ export function changed(before, after) {
 export function toNote(values) {
   return FIELDS.flatMap((f) => {
     const value = values[f.key];
-    if (f.key === 'plants') return value.map((name, i) => `plant${i + 1}: ${name}`);
     if (value == null || same(value, f.def) || (f.type === 'plants' && !value.length)) return [];
     return [`${f.line} ${f.type === 'plants' ? value.join(', ') : value}`];
   }).join('\n');
