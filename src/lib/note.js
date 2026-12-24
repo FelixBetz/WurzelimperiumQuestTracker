@@ -25,14 +25,14 @@ export const GROUPS = [
     fields: [
       { key: 'aqua', line: 'isAqua:', type: 'bool', def: false, label: 'Unkraut entfernen und bepflanzen', help: 'Ernten und gießen macht er immer.' },
       { key: 'aquaPlants', line: 'aquaPlants:', type: 'plants', group: 'water', def: ['gelbe Teichrose', 'Sumpfdotterblume'], needs: 'aqua', label: 'Wasserpflanzen', help: 'Die ersten zuerst; jede kommt dorthin, wo sie wächst (Wasser oder Rand).' },
-      { key: 'aquaBuyLimit', line: 'aquaBuyLimit:', type: 'num', unit: 'wT', def: 0, spend: true, needs: 'aqua', label: 'Kauft je Lauf Pflanzen bis', help: '0: nur aus dem Regal.' },
+      { key: 'aquaBuyLimit', line: 'aquaBuyLimit:', type: 'num', unit: 'wT', def: 0, spend: true, needs: 'aqua', label: 'Kauft Pflanzen bis', help: 'Je Lauf. 0: nur aus dem Regal.' },
     ],
   },
   {
     title: '⛏ Mine',
     fields: [
       { key: 'mine', line: 'isMine:', type: 'bool', def: true, label: 'Mine betreiben', help: 'Abbauen, Schmuck herstellen, Arbeiter füttern.' },
-      { key: 'mineBuyLimit', line: 'mineBuyLimit:', type: 'num', unit: 'wT', def: 1000, spend: true, needs: 'mine', label: 'Kauft je Lauf Futter bis', help: 'Nur wenn das Regal nichts übrig hat. 0: nur aus dem Regal.' },
+      { key: 'mineBuyLimit', line: 'mineBuyLimit:', type: 'num', unit: 'wT', def: 1000, spend: true, needs: 'mine', label: 'Kauft Futter bis', help: 'Je Lauf, nur wenn das Regal nichts übrig hat. 0: nur aus dem Regal.' },
     ],
   },
   {
@@ -50,12 +50,12 @@ export const GROUPS = [
       { key: 'minigames', line: 'isMiniGame:', type: 'bool', def: false, label: 'Minispiele' },
       { key: 'seasonPass', line: 'isSeasonPass:', type: 'bool', def: true, label: 'Saisonale Reise', help: 'Gratis-Belohnungen abholen, Wimp-Aufgaben erledigen.' },
       { key: 'snowball', line: 'isSnowball:', type: 'bool', def: true, label: 'Schneeballschlacht' },
-      { key: 'infinityLimit', line: 'infinityQuestLimit:', type: 'num', unit: 'wT', def: null, label: 'Infinity-Quest ab Kontostand', help: 'Leer: aus. Sonst macht er sie, sobald du so viel hast; sie kosten viel Geld.' },
+      { key: 'infinityLimit', line: 'infinityQuestLimit:', type: 'num', unit: 'wT', def: null, label: 'Infinity-Quest ab', help: 'Leer: aus. Sonst macht er sie, sobald dein Kontostand so hoch ist; sie kosten viel Geld.' },
     ],
   },
   {
-    title: '⏸ Bot',
-    fields: [{ key: 'stopped', line: 'isStop:', type: 'bool', def: false, label: 'Bot anhalten', help: 'Er macht dann nichts mehr, bis du ihn wieder einschaltest.' }],
+    title: 'Bot',
+    fields: [{ key: 'stopped', line: 'isStop:', type: 'bool', def: false, label: '⏸ Bot anhalten', help: 'Er macht dann nichts mehr, bis du ihn wieder einschaltest.' }],
   },
 ];
 export const FIELDS = GROUPS.flatMap((g) => g.fields);
