@@ -21,7 +21,6 @@
   import { settings, unsaved } from './lib/store.js';
   import Sidebar from './lib/components/Sidebar.svelte';
   import SeriesView from './lib/components/SeriesView.svelte';
-  import Recommendations from './lib/components/Recommendations.svelte';
   import NextQuests from './lib/components/NextQuests.svelte';
   import Charts from './lib/components/Charts.svelte';
   import Stock from './lib/components/Stock.svelte';
@@ -35,7 +34,6 @@
   const VIEWS = {
     reihen: 'series',
     naechste: 'next',
-    empfehlungen: 'reco',
     bestand: 'stock',
     protokoll: 'log',
     charts: 'charts',
@@ -51,7 +49,7 @@
   let route = $state(parseHash(location.hash));
   // Zuletzt gewählte Reihe bleibt erhalten, wenn man zwischen den Tabs wechselt.
   let lastSeriesId = $state(route.id ?? series[0].id);
-  let view = $derived(route.view); // 'series' | 'next' | 'reco' | 'stock' | 'log' | 'charts' | 'settings'
+  let view = $derived(route.view); // 'series' | 'next' | 'stock' | 'log' | 'charts' | 'settings'
   let selectedId = $derived(route.id ?? lastSeriesId);
 
   function onHashChange() {
@@ -222,7 +220,6 @@
   <div class="tabs">
     <button class:on={view === 'series'} onclick={() => show('series')}>Reihen</button>
     <button class:on={view === 'next'} onclick={() => show('next')}>Nächste Quests</button>
-    <button class:on={view === 'reco'} onclick={() => show('reco')}>Empfehlungen</button>
     <button class:on={view === 'stock'} onclick={() => show('stock')}>Bestand</button>
     <button class:on={view === 'log'} onclick={() => show('log')}>Protokoll</button>
     <button class:on={view === 'charts'} onclick={() => show('charts')}>Charts</button>
@@ -303,33 +300,28 @@
   </div>
 {:else if view === 'next'}
   <main class="content wide">
-    <h2 class="reco-title">Nächste Quests</h2>
+    <h2 class="page-title">Nächste Quests</h2>
     <NextQuests onselect={pickSeries} />
-  </main>
-{:else if view === 'reco'}
-  <main class="content wide">
-    <h2 class="reco-title">Was soll ich anpflanzen / sammeln?</h2>
-    <Recommendations />
   </main>
 {:else if view === 'stock'}
   <main class="content wide">
-    <h2 class="reco-title">Regalbestand</h2>
+    <h2 class="page-title">Regalbestand</h2>
     <Stock />
   </main>
 {:else if view === 'log'}
   <main class="content wide">
-    <h2 class="reco-title">Protokoll</h2>
+    <h2 class="page-title">Protokoll</h2>
     <NextRun {now} />
     <Log />
   </main>
 {:else if view === 'settings'}
   <main class="content wide">
-    <h2 class="reco-title">Einstellungen des Bots</h2>
+    <h2 class="page-title">Einstellungen des Bots</h2>
     <BotSettings />
   </main>
 {:else}
   <main class="content wide">
-    <h2 class="reco-title">Charts</h2>
+    <h2 class="page-title">Charts</h2>
     <Charts />
   </main>
 {/if}
@@ -485,7 +477,7 @@
     max-width: 1000px;
     margin: 0 auto;
   }
-  .reco-title {
+  .page-title {
     font-size: 1.3rem;
     margin-bottom: 0.9rem;
   }
@@ -502,7 +494,7 @@
   }
 
   @media (max-width: 860px) {
-    /* Fünf Tabs passen nicht auf ein Handy: Leiste seitlich wischen statt abschneiden. */
+    /* Alle Tabs passen nicht auf ein Handy: Leiste seitlich wischen statt abschneiden. */
     .tabs {
       max-width: 100%;
       overflow-x: auto;

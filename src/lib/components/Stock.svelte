@@ -93,7 +93,7 @@
   const tank = Object.entries(stock.honeyTank).map(toRow('tank'));
   const collator = new Intl.Collator('de', { sensitivity: 'base' });
 
-  // Quests wie bei den Empfehlungen: nur Reihen, die freigeschaltet und mit dem Level erreichbar sind.
+  // Nur Quests aus Reihen, die freigeschaltet und mit dem Level erreichbar sind.
   let demand = $derived.by(() => {
     const lvl = $settings.level;
     const quests = [];

@@ -217,7 +217,7 @@ for (const s of series) for (const q of s.quests) for (const r of q.requirements
 
 // Manche Quests verlangen Wurzeltaler als Bedarf (nicht als Belohnung, z.B.
 // "1.500.000 wT für 1 Medaille"). Das ist kein anbaubarer Gegenstand und wird
-// aus "was anpflanzen"-Aggregationen (Empfehlungen, Charts) ausgeschlossen –
+// aus "was anpflanzen"-Aggregationen (Bestand, Charts) ausgeschlossen –
 // in der normalen Quest-Anzeige bleibt es korrekterweise stehen.
 export function isCurrencyItem(name) {
   const raw = String(name ?? '').trim();
@@ -242,7 +242,7 @@ function requirementAmountMultiplier(itemName) {
 }
 
 // Manche Reihen schreiben denselben Gegenstand mal Singular, mal Plural
-// (z. B. "Tomate" vs. "Tomaten"). Für die Empfehlungen führen wir sie
+// (z. B. "Tomate" vs. "Tomaten"). Beim Zusammenzählen führen wir sie
 // zusammen – aber nur, wenn beide Formen wirklich vorkommen (sicher).
 export function canonicalItem(name) {
   if (name.length > 3 && name.endsWith('n') && itemNames.has(name.slice(0, -1))) {

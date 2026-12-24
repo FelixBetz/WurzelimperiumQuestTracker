@@ -14,7 +14,6 @@ und liegen als statische Datei im Projekt (`src/data/quests.json`).
 
 - **23 Questreihen · 1244 Quests** – gruppiert (Kakteen-Familie, Erholungsgarten I/II …)
 - **Anzeige auf Quest-Ebene**, aktuelle Quest je Reihe wird hervorgehoben
-- **Empfehlungen**: aggregierter Bedarf über die aktuelle bzw. alle offenen Quests
 - **Level-Filter** (nur erreichbare Reihen), erledigte ausblenden
 - **Fortschritt im Repo** (`src/data/progress.json`) – read-only in der App
 
