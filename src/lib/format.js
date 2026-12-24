@@ -55,6 +55,17 @@ export function fmtClock(iso) {
   return new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 }
 
+// Zeitpunkt in den nächsten Tagen: "heute 21:05", "morgen 21:05", danach "26.12. 21:05"
+export function fmtWhen(iso, now) {
+  const at = new Date(iso);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1); // Kalendertag, auch bei Umstellung der Uhr
+  let day = at.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+  if (at.toDateString() === new Date(now).toDateString()) day = 'heute';
+  else if (at.toDateString() === tomorrow.toDateString()) day = 'morgen';
+  return `${day} ${fmtClock(iso)}`;
+}
+
 // Sehr kurz für die Kopfzeile: 465 Tsd, 5,3 Mio, 266 Mio, 1,2 Mrd
 export function fmtShort(n) {
   const v = Math.abs(n ?? 0);

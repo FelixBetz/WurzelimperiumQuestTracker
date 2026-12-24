@@ -21,7 +21,7 @@
     bonsaiPerDay,
   } from '../data.js';
   import { settings } from '../store.js';
-  import { fmt, fmtCompact, fmtUntil, fmtClock, fmtDuration, fmtDurationShort } from '../format.js';
+  import { fmt, fmtCompact, fmtUntil, fmtClock, fmtWhen, fmtDuration, fmtDurationShort } from '../format.js';
 
   // Uhr für die Ernte-Countdowns
   let now = $state(Date.now());
@@ -339,9 +339,7 @@
               {#each bonsai.done as d (d.slot)}
                 <li class="park next" title={fmtUntil(d.at, now)}>
                   <span class="name">Platz {d.slot} fertig</span>
-                  <span class="amount">
-                    {new Date(d.at).toLocaleDateString('de-DE', { weekday: 'short' })} {fmtClock(d.at)}
-                  </span>
+                  <span class="amount">{fmtWhen(d.at, now)}</span>
                 </li>
               {/each}
             </ul>
