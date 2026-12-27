@@ -333,7 +333,7 @@
     const bees = { 1: '2 h', 2: '8 h', 3: '24 h' }[st.bees] ?? 'aus';
     return [
       st.stopped ? 'isStop an' : null,
-      `Pflanzen: ${(st.plants ?? []).join(', ') || '-'}`,
+      `Pflanzen: ${(st.plants ?? []).join(', ') || '-'}${st.gardenBuyLimit > 0 ? `, kauft bis ${fmt(st.gardenBuyLimit)} wT` : ''}`,
       `Park ${st.park ? 'an' : 'aus'}`,
       `Bienen ${bees}`,
       `Minispiele ${st.minigames ? 'an' : 'aus'}`,

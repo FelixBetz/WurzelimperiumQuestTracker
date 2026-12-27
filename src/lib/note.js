@@ -17,6 +17,7 @@ export const GROUPS = [
         label: 'Anbauplan',
         help: 'Oben zuerst: Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die freien Felder. Die Quests gibst du ab, danach macht der Bot mit der nächsten der Reihe weiter.',
       },
+      { key: 'gardenBuyLimit', line: 'gardenBuyLimit:', type: 'num', unit: 'wT', def: 0, spend: true, label: 'Kauft Pflanzen bis', help: 'Je Lauf, nur was für die freien Felder fehlt. 0: nur aus dem Regal.' },
     ],
   },
   {

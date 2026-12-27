@@ -3,7 +3,7 @@
 // plantOnce entscheidet wie plan.py im Bot; planRows spielt damit die nächsten Wochen durch und sagt je Eintrag, was
 // noch fehlt und wann er fertig ist.
 // Der Wassergarten hat zwei Teile (im Wasser, am Rand), jede Pflanze wächst nur in einem davon; fehlendes Saatgut kauft
-// der Bot dort im Shop. Die Gärten haben nur einen Teil und keinen Shop.
+// der Bot je Lauf bis zum Limit im Shop. Die Gärten haben nur einen Teil.
 
 const SEEDS = 10; // so viele je Pflanze zieht der Bot über den Bedarf einer Quest hinaus, als Saatgut für danach
 const LEND = 86400; // Sekunden: was länger wächst, verleiht der Bot nicht aus dem Vorrat einer Quest
@@ -36,7 +36,8 @@ export function moveTo(list, from, gap) {
   return list.toSpliced(from, 1).toSpliced(to, 0, list[from]);
 }
 
-const buyable = (price, limit) => price != null && limit > 0;
+// So viele kann der Bot für limit wT kaufen; ohne Preis hat der Shop die Pflanze nicht
+const affordable = (price, limit) => (price && limit > 0 ? Math.floor(limit / price) : 0);
 
 // Sekunden, bis es target Pflanzen sind, wenn sie alle Felder bekommt; 0, wenn das nicht geht
 function duration({ plants, fields, shelf, coming, limit }, name, target) {
@@ -46,7 +47,7 @@ function duration({ plants, fields, shelf, coming, limit }, name, target) {
   let have = (shelf[name] ?? 0) + (coming[name] ?? 0);
   let rounds = 0;
   while (have < target) {
-    const count = buyable(price, limit) ? atOnce : Math.min(have, atOnce);
+    const count = Math.min(have + affordable(price, limit), atOnce);
     const gain = count * (crop - 1);
     if (gain <= 0) return 0;
     if (count === atOnce) return (rounds + Math.ceil((target - have) / gain)) * seconds; // ab hier sind alle Runden gleich
@@ -105,8 +106,8 @@ export function plantOnce(goals, state) {
         }
         const own = Math.max(0, have - (careful || seconds > LEND ? (kept[name] ?? 0) : 0));
         let bought = 0;
-        if (careful && own < count && buyable(price, budget)) {
-          bought = Math.min(count - own, Math.floor(budget / price));
+        if (careful && own < count && price) {
+          bought = Math.min(count - own, affordable(price, budget));
           budget -= bought * price;
         }
         count = Math.min(count, own + bought);
@@ -192,7 +193,7 @@ export function planRows(entries, { series, garden, now }) {
     }
     const names = Object.keys(missing);
     if (!names.length) return { ...row, state: 'ready', missing, at };
-    const seeds = (name) => have(name) || garden.growing.some((g) => g.name === name) || buyable(garden.plants[name][4], garden.limit);
+    const seeds = (name) => have(name) || garden.growing.some((g) => g.name === name) || affordable(garden.plants[name][4], garden.limit);
     const stuck = names.flatMap((name) => {
       const why = !garden.plants[name] ? 'level' : garden.plants[name][1] <= 1 ? 'gain' : !seeds(name) ? 'seeds' : null;
       return why ? [{ name, why }] : [];
@@ -201,10 +202,12 @@ export function planRows(entries, { series, garden, now }) {
   });
 }
 
-// So viele Felder je Teil bleiben leer, wenn alles auf einmal neu bepflanzt wird: Dafür fehlt eine Pflanze oder ihr Saatgut
+// So viele Felder je Teil bleiben leer, wenn alles geerntet und auf einmal neu bepflanzt wird: Dafür fehlt eine Pflanze
+// oder ihr Saatgut
 export function emptyFields(entries, { series, garden, now }) {
   if (!garden) return [];
   const state = harvested(garden);
+  for (const { name, count } of garden.growing) if (garden.plants[name]) state.shelf[name] = (state.shelf[name] ?? 0) + count * garden.plants[name][1];
   plantOnce(readEntries(entries, { series, garden, now }).goals, state);
   return state.free.map(Math.floor);
 }

@@ -83,7 +83,7 @@
   const STUCK = { level: 'noch nicht freigeschaltet', gain: 'lässt sich nicht vermehren', seeds: 'kein Saatgut' };
   function stuck({ name, why }) {
     const [, , , part, price] = garden.plants[name] ?? [];
-    return STUCK[why] + (why === 'seeds' && part != null ? (price == null ? ', nicht im Shop' : ', Kauflimit ist 0') : '');
+    return STUCK[why] + (why === 'seeds' && part != null ? (price == null ? ', nicht im Shop' : garden.limit > 0 ? ', kostet mehr als das Kauflimit' : ', Kauflimit ist 0') : '');
   }
   function effort(o) {
     if (o.state === 'ready') return 'liegt im Regal';
@@ -207,8 +207,8 @@
 {#each empty as n, part}
   {#if n > 0}
     <small class="warn empty-fields">
-      ⚠ {n === 1 ? '1 Feld' : `${n} Felder`} {PARTS[part]} {n === 1 ? 'bleibt' : 'bleiben'} leer: Keine der Pflanzen dafür liegt im Regal oder lässt sich
-      kaufen.
+      ⚠ {n === 1 ? '1 Feld' : `${n} Felder`} {PARTS[part]} {n === 1 ? 'bleibt' : 'bleiben'} leer: Von den Pflanzen dafür liegt zu wenig im
+      Regal, und mehr kaufen kann der Bot nicht.
     </small>
   {/if}
 {/each}

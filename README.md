@@ -128,11 +128,11 @@ Regal liegen). Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekom
 darunter, in der Notiz stehen sie immer am Ende. Offene Quests kommen mit einem Klick in den Plan, alles andere durch Tippen („bonsai 70“,
 „basilikum 12000“, `findOrder` in `note.js`), die Reihenfolge ändert man durch Ziehen (am Handy mit Pfeilen). Unter jedem Auftrag steht, was noch fehlt
 und wann er etwa fertig ist: `src/lib/plan.js` entscheidet wie `plan.py` im Bot und spielt damit die nächsten Wochen
-durch (Regal, was gerade wächst, `crops` im Live-Stand mit Wachstumszeit, Ernte und Feldern je Pflanze und dem gemessenen Effekt des Gießens). Die Zeiten sind Schätzungen: ohne
+durch (Regal, was gerade wächst, `crops` im Live-Stand mit Wachstumszeit, Ernte, Feldern und Preis je Pflanze und dem gemessenen Effekt des Gießens). Fehlende Pflanzen kauft der Bot je Lauf bis zum Limit (`gardenBuyLimit:`, ohne die Zeile keine); die Vorschau rechnet das mit. Die Zeiten sind Schätzungen: ohne
 Wachstums-Dekos und ohne die Quest, die nach der nächsten Abgabe dazukommt. Eine Änderung an der Reihenfolge der Entscheidungen gehört in beide Dateien.
 
 Der Wassergarten hat denselben Anbauplan (`aquaPlants:`, Daten aus `aqua` im Live-Stand). Er hat zwei Teile, im Wasser und am Rand; jede Pflanze
-wächst nur in einem davon. Fehlende Pflanzen kauft der Bot dort im Shop bis zum Limit, die Vorschau rechnet das mit. Bleibt ein Teil leer, weil keine
+wächst nur in einem davon. Dort gilt ein eigenes Limit (`aquaBuyLimit:`). Bleibt ein Teil leer, weil keine
 der Pflanzen dafür im Regal oder im Shop ist, steht das unter der Liste.
 
 Den Bedarf der Reihen, zu denen das Spiel dem Bot nichts sagt (Traditionelle, Kakteen, Mine, Wassergarten), bekommt er aus diesen Questdaten; nach einer Änderung an `src/data/quests.json` neu schreiben:

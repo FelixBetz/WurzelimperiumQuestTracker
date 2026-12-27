@@ -40,20 +40,26 @@
   }
   // Was PlanList über den Ort eines Anbauplans braucht
   let places = $derived({
-    plants: { series: planSeries, garden: planGarden, plants: plantable('garden', live?.crops), example: 'bonsai 70, basilikum 12000' },
+    plants: {
+      series: planSeries,
+      garden: planGarden && { ...planGarden, limit: values?.gardenBuyLimit ?? 0 },
+      plants: plantable('garden', live?.crops),
+      example: 'bonsai 70, basilikum 12000',
+      text: (name) => plantText(name, live?.crops),
+    },
     aquaPlants: {
       series: pondSeries,
       garden: planPond && { ...planPond, limit: values?.aquaBuyLimit ?? 0 },
       plants: plantable('water', live?.aqua),
       grown: 'Wasserpflanzen',
       example: 'mine 5, gelbe teichrose 5800',
-      text: waterPlant,
+      text: (name) => plantText(name, live?.aqua, ['Wasser, ', 'Rand, ']),
     },
   });
-  function waterPlant(name) {
-    const [, , , part, price] = live?.aqua?.plants[name] ?? [];
+  function plantText(name, crops, parts = ['']) {
+    const [, , , part, price] = crops?.plants[name] ?? [];
     if (part == null) return name;
-    return `${name} (${part ? 'Rand' : 'Wasser'}, ${price == null ? 'nicht im Shop' : `${price.toLocaleString('de-DE')} wT`})`;
+    return `${name} (${parts[part]}${price == null ? 'nicht im Shop' : `${price.toLocaleString('de-DE')} wT`})`;
   }
 
   async function copy() {
