@@ -335,7 +335,7 @@
       st.stopped ? 'isStop an' : null,
       `Pflanzen: ${(st.plants ?? []).join(', ') || '-'}${st.gardenBuyLimit > 0 ? `, kauft bis ${fmt(st.gardenBuyLimit)} wT` : ''}`,
       `Park ${st.park ? 'an' : 'aus'}`,
-      `Bienen ${bees}`,
+      `Bienen ${bees}${st.beeSwitch ? ', Stöcke umstellen' : ''}`,
       `Minispiele ${st.minigames ? 'an' : 'aus'}`,
       st.boosters != null ? `Wachstums-Dekos ${st.boosters ? 'an' : 'aus'}` : null,
       st.infinityLimit != null ? `Infinity ab ${fmt(st.infinityLimit)} wT` : 'infinityLimit' in st ? 'Infinity aus' : null,

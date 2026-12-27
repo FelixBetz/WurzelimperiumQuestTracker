@@ -1,6 +1,6 @@
 <script>
   import { live, planGarden, planPond, planSeries, pondSeries, stock } from '../data.js';
-  import { FIELDS, GROUPS, changed, fromRun, toNote, warnings } from '../note.js';
+  import { FIELDS, GROUPS, changed, fromRun, isOff, toNote, warnings } from '../note.js';
   import { splitPlan } from '../plan.js';
   import { unsaved } from '../store.js';
   import NumberInput from './NumberInput.svelte';
@@ -11,6 +11,7 @@
   const plantable = (group, crops) => inGroup(group).filter((n) => crops?.plants[n] ?? !crops); // was sich pflanzen lässt
   const seriesNames = planSeries.map((s) => s.name);
   const known = [...names, ...seriesNames];
+  const needs = Object.fromEntries(planSeries.map((s) => [s.name, Object.keys(s.needs)]));
   const WIDE = GROUPS.filter((g) => g.wide);
   const NARROW = GROUPS.filter((g) => !g.wide);
   const COLUMNS = [NARROW.slice(0, 3), NARROW.slice(3)];
@@ -26,7 +27,7 @@
 
   let diff = $derived(values ? changed(before, values) : []);
   let note = $derived(values ? toNote(values) : '');
-  let hints = $derived(values ? warnings(values, { money: live?.money, known, series: seriesNames }) : []);
+  let hints = $derived(values ? warnings(values, { money: live?.money, known, series: seriesNames, beePlants: live?.beePlants, needs }) : []);
 
   // Solange etwas geändert ist, lädt sich die Seite nach einem Lauf nicht neu (App.svelte)
   $effect(() => {
@@ -74,7 +75,7 @@
 </script>
 
 {#snippet row(f)}
-  {@const off = f.needs && !values[f.needs]}
+  {@const off = isOff(f, values)}
   <div class="row" class:off class:diff={diff.includes(f.key)}>
     <div class="text">
       <label for="set-{f.key}">{f.label}</label>
@@ -133,7 +134,7 @@
     <div class="form">
       {#each WIDE as g (g.title)}
         {@const plan = g.fields.find((f) => f.type === 'plan')}
-        {@const off = plan.needs && !values[plan.needs]}
+        {@const off = isOff(plan, values)}
         <section class="wide" class:diff={diff.includes(plan.key)}>
           <h3>{g.title}</h3>
           {#if g.fields.length > 1}

@@ -121,7 +121,8 @@ Feldern, fertigem Schmuck und fertigen Ebenen.
 Der Tab „Einstellungen“ zeigt, was der Bot beim letzten Lauf aus der Notiz im Spiel gelesen hat (`settings` im Live-Stand), mit Schaltern, Limits
 und Pflanzen (mit Suche: `findPlants` in `note.js`), und erzeugt daraus den Text zum Kopieren in die Notiz. Zeilen mit dem Standardwert des Bots
 fehlen darin. Das „?“ hinter einer Zeile erklärt sie. Die Seite selbst ändert nichts am Bot. Alle Zeilen und Standardwerte stehen in `src/lib/note.js`; ein neuer
-Schalter in `daily.py` gehört auch dort hinein.
+Schalter in `daily.py` gehört auch dort hinein. Sind die Bienenstöcke zum Umstellen freigegeben (`isBeeSwitch:`) und gibt nichts aus dem Anbauplan
+Honig, sagt die Seite das und nennt die Pflanzen, die es tun (`beePlants` im Live-Stand).
 
 Der Anbauplan darin ist eine Liste von Aufträgen, oben zuerst: Questreihen (endlos oder bis zu einer Quest) und Pflanzen mit Menge (bis so viele im
 Regal liegen). Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die Felder; die übrigen füllen die Pflanzen in der Zeile

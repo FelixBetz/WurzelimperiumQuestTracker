@@ -56,6 +56,15 @@ export const GROUPS = [
     fields: [
       { key: 'park', line: 'isPark:', type: 'bool', def: false, label: 'Stadtpark', help: 'Kasse leeren und abgelaufene Dekos neu kaufen.' },
       { key: 'bees', line: 'bienen (1=2h,2=8h, 3=24h):', type: 'choice', def: -1, options: [[-1, 'aus'], [1, '2 Stunden'], [2, '8 Stunden'], [3, '24 Stunden']], label: 'Bienen ausschicken' },
+      {
+        key: 'beeSwitch',
+        line: 'isBeeSwitch:',
+        type: 'bool',
+        def: false,
+        needs: 'bees',
+        label: 'Bienenstöcke umstellen',
+        help: 'Auf die angebaute Pflanze, die gerade am meisten Honig bringt, ab 100 Pflanzen. Kostet 1.000 wT je Stock, höchstens alle zwei Tage; Coins gibt der Bot dafür nie aus.',
+      },
       { key: 'bonsaiCutLevel', line: 'bonsaiCutLvl:', type: 'num', min: 1, def: 2, label: 'Bonsai fertig ab Stufe' },
       { key: 'bonsaiZen', line: 'bonsaiIsUseZen:', type: 'bool', def: false, label: 'Für Bonsais auch Zen-Punkte ausgeben' },
     ],
@@ -126,6 +135,9 @@ export function findOrder(names, query) {
   return { hits: findPlants(names, name), limit: limit ? Number(limit.replaceAll('.', '')) : null };
 }
 
+// Eine Zeile, die ohne eine andere nichts bewirkt (needs), und diese ist aus (-1: Auswahl "aus")
+export const isOff = (f, values) => !!f.needs && (!values[f.needs] || values[f.needs] === -1);
+
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 export function changed(before, after) {
@@ -142,19 +154,25 @@ export function toNote(values) {
 }
 
 // Was wahrscheinlich ein Versehen ist (value null: leeres Zahlenfeld, bei def null heißt das aus): [{key, text}]
-// known: alle Pflanzen und Questreihen, series: nur die Questreihen
-export function warnings(values, { money = null, known = [], series = [] } = {}) {
+// known: alle Pflanzen und Questreihen, series: nur die Questreihen, beePlants: Pflanzen, die Honig geben (null: nicht
+// bekannt), needs: { Reihe: [Pflanzen ihrer offenen Quest] }
+export function warnings(values, { money = null, known = [], series = [], beePlants = null, needs = {} } = {}) {
   const names = new Set(known.map((n) => n.toLowerCase()));
   return FIELDS.flatMap((f) => {
     const value = values[f.key];
     const warn = (text) => [{ key: f.key, text }];
-    if (f.needs && !values[f.needs]) return [];
+    if (isOff(f, values)) return [];
     if (f.key === 'stopped' && value) return warn('Der Bot macht damit gar nichts mehr.');
     if (f.type === 'num' && value == null) return f.def == null ? [] : warn(`Ohne Zahl nimmt der Bot den Standard: ${number.format(f.def)}.`);
     if (f.min && value < f.min) return warn(`Mindestens ${f.min}.`);
     if (f.key === 'infinityLimit' && money != null && value <= money)
       return warn('Dein Kontostand liegt darüber: Der Bot gibt sofort Geld für offene Infinity-Quests aus.');
     if (f.spend && money != null && value > money) return warn('Das ist mehr als dein Kontostand, also praktisch kein Limit.');
+    if (f.key === 'beeSwitch' && value && beePlants) {
+      const grown = values.plants.map((e) => parseEntry(e).name).flatMap((name) => needs[name] ?? [name]);
+      if (!grown.some((name) => beePlants.includes(name)))
+        return warn(`Nichts aus deinem Anbauplan gibt Honig, die Stöcke bleiben, wie sie sind. Honig geben zurzeit: ${beePlants.join(', ')}.`);
+    }
     if (f.type !== 'plan') return [];
     if (!value.length) return f.def.length ? warn(`Ohne Auswahl nimmt der Bot ${f.def.join(' und ')}.`) : warn('Ohne Eintrag bleiben die Gärten nach der Ernte leer.');
     const entries = value.map(parseEntry);
