@@ -748,8 +748,9 @@ export const earnedRewards = (() => {
 })();
 
 // Für den Anbauplan (plan.js): die Reihen, deren Quests der Bot bepflanzen kann (SERIES in plan.py), mit der aktuellen
-// Quest und dem, was ihr noch fehlt: [{ name, nr (null: Reihe fertig), last, needs: { Gartenpflanze: Menge }, others: {
-// Name: Menge } = nicht aus den Gärten und nicht (oder nicht bekannt) im Regal, until: Ende des Cooldowns oder null }]
+// Quest und dem, was ihr noch fehlt: [{ name, nr (null: Reihe fertig), last, needs: { Pflanze von hier: Menge }, others: {
+// Name: Menge } = nicht von hier und nicht (oder nicht bekannt) im Regal, next: { nr, needs } = die nächste Quest danach, die
+// Pflanzen von hier braucht, oder null, until: Ende des Cooldowns oder null }]. Hier: die Gärten oder der Wassergarten.
 const PLAN_SERIES = [
   'traditionelle-questreihe',
   'kakteenquestreihe-echino-reihe',
@@ -762,26 +763,40 @@ const PLAN_SERIES = [
   'mine',
   'wassergarten',
 ];
-export const planSeries = PLAN_SERIES.map((id) => {
-  const s = seriesById.get(id);
-  const quest = currentQuest(s, progress);
-  const needs = {};
-  const others = {};
-  for (const r of quest?.requirements ?? []) {
-    const amount = openAmount(quest, r);
-    const key = resolveStockKey(r.item);
-    const name = stockNameByKey.get(key) ?? r.item;
-    if (live?.crops?.plants[name]) {
-      if (amount) needs[name] = amount;
-    } else if (!isCurrencyItem(r.item) && amount > (stockLookup.get(key) ?? 0)) others[name] = amount;
-  }
-  return { name: s.name, nr: quest?.nr ?? null, last: s.quests.length, needs, others, until: cooldowns[id]?.until ?? null };
-});
+const seriesFor = (plants) =>
+  PLAN_SERIES.map((id) => {
+    const s = seriesById.get(id);
+    const [quest, ...later] = openQuests(s, progress);
+    const nameOf = (r) => stockNameByKey.get(resolveStockKey(r.item)) ?? r.item;
+    const needs = {};
+    const others = {};
+    for (const r of quest?.requirements ?? []) {
+      const amount = openAmount(quest, r);
+      if (plants?.[nameOf(r)]) {
+        if (amount) needs[nameOf(r)] = amount;
+      } else if (!isCurrencyItem(r.item) && amount > (stockLookup.get(resolveStockKey(r.item)) ?? 0)) others[nameOf(r)] = amount;
+    }
+    const grown = (q) => q.requirements.filter((r) => plants?.[nameOf(r)]);
+    const next = later.find((q) => grown(q).length);
+    return {
+      name: s.name,
+      nr: quest?.nr ?? null,
+      last: s.quests.length,
+      needs,
+      others,
+      next: next ? { nr: next.nr, needs: Object.fromEntries(grown(next).map((r) => [nameOf(r), r.amount])) } : null,
+      until: cooldowns[id]?.until ?? null,
+    };
+  });
+export const planSeries = seriesFor(live?.crops?.plants);
+export const pondSeries = seriesFor(live?.aqua?.plants);
 
-// Die Gärten für die Vorschau des Anbauplans; null ohne Live-Stand (oder von einem älteren Bot ohne crops)
-export const planGarden = live?.crops
-  ? { ...live.crops, stock: stock.items, growing: (harvests ?? []).map((h) => ({ name: h.name, count: h.count, at: new Date(h.at).getTime() })) }
-  : null;
+// Die Gärten und der Wassergarten für die Vorschau ihres Anbauplans; null ohne Live-Stand (oder von einem älteren Bot, der
+// sie noch nicht liefert). fields und plants wie in plan.js, der Wassergarten ohne limit.
+const plot = (crops, growing) =>
+  crops ? { ...crops, stock: stock.items, growing: (growing ?? []).map((h) => ({ name: h.name, count: h.count, at: new Date(h.at).getTime() })) } : null;
+export const planGarden = plot(live?.crops, harvests);
+export const planPond = plot(live?.aqua, live?.aqua?.growing);
 
 // Bereits verbrauchte Gegenstände aus allen erledigten Quests (alle Reihen),
 // Singular/Plural zusammengeführt und ohne Währungs-Pseudo-Items. Absteigend

@@ -1,24 +1,24 @@
 <script>
-  import { live, planSeries, stock } from '../data.js';
-  import { AQUA_SHOP, FIELDS, GROUPS, changed, fromRun, toNote, warnings } from '../note.js';
-  import { fmt } from '../format.js';
+  import { live, planGarden, planPond, planSeries, pondSeries, stock } from '../data.js';
+  import { FIELDS, GROUPS, changed, fromRun, toNote, warnings } from '../note.js';
   import { splitPlan } from '../plan.js';
   import { unsaved } from '../store.js';
   import NumberInput from './NumberInput.svelte';
   import PlanList from './PlanList.svelte';
-  import PlantChips from './PlantChips.svelte';
 
   const names = Object.keys(stock.groups ?? {}).sort((a, b) => a.localeCompare(b, 'de'));
   const inGroup = (group) => names.filter((n) => stock.groups[n] === group);
-  const gardenPlants = inGroup('garden').filter((n) => live?.crops?.plants[n] ?? !live?.crops); // was sich pflanzen lässt
+  const plantable = (group, crops) => inGroup(group).filter((n) => crops?.plants[n] ?? !crops); // was sich pflanzen lässt
   const seriesNames = planSeries.map((s) => s.name);
   const known = [...names, ...seriesNames];
-  const [PLAN] = GROUPS; // der Anbauplan geht über die ganze Breite
-  const COLUMNS = [GROUPS.slice(1, 4), GROUPS.slice(4)];
+  const WIDE = GROUPS.filter((g) => g.wide);
+  const NARROW = GROUPS.filter((g) => !g.wide);
+  const COLUMNS = [NARROW.slice(0, 3), NARROW.slice(3)];
 
   // Was der letzte Lauf aus der Notiz gelesen hat; ein neuer Lauf lädt die Seite neu (App.svelte)
   const before = live?.settings ? fromRun(live.settings, known) : null;
-  const start = before && { ...before, plants: Object.values(splitPlan(before.plants, seriesNames)).flat() };
+  const sorted = (entries) => Object.values(splitPlan(entries, seriesNames)).flat();
+  const start = before && { ...before, plants: sorted(before.plants), aquaPlants: sorted(before.aquaPlants) };
   let values = $state(start);
   let copied = $state('');
   let noteBox = $state();
@@ -38,7 +38,23 @@
     values = { ...values, [key]: value };
     copied = '';
   }
-  const plantLabel = (name) => (AQUA_SHOP[name] ? `${name} (${fmt(AQUA_SHOP[name])} wT)` : `${name} (nicht im Shop)`);
+  // Was PlanList über den Ort eines Anbauplans braucht
+  let places = $derived({
+    plants: { series: planSeries, garden: planGarden, plants: plantable('garden', live?.crops), example: 'bonsai 70, basilikum 12000' },
+    aquaPlants: {
+      series: pondSeries,
+      garden: planPond && { ...planPond, limit: values?.aquaBuyLimit ?? 0 },
+      plants: plantable('water', live?.aqua),
+      grown: 'Wasserpflanzen',
+      example: 'mine 5, gelbe teichrose 5800',
+      text: waterPlant,
+    },
+  });
+  function waterPlant(name) {
+    const [, , , part, price] = live?.aqua?.plants[name] ?? [];
+    if (part == null) return name;
+    return `${name} (${part ? 'Rand' : 'Wasser'}, ${price == null ? 'nicht im Shop' : `${price.toLocaleString('de-DE')} wT`})`;
+  }
 
   async function copy() {
     try {
@@ -50,6 +66,51 @@
     }
   }
 </script>
+
+{#snippet row(f)}
+  {@const off = f.needs && !values[f.needs]}
+  <div class="row" class:off class:diff={diff.includes(f.key)}>
+    <div class="text">
+      <label for="set-{f.key}">{f.label}</label>
+      {#if f.help}
+        <button
+          class="help"
+          title={f.help}
+          aria-label="Erklärung zu {f.label}"
+          aria-expanded={help === f.key}
+          onclick={() => (help = help === f.key ? '' : f.key)}>?</button
+        >
+      {/if}
+    </div>
+    {#if f.type === 'bool'}
+      <input
+        id="set-{f.key}"
+        class="switch"
+        type="checkbox"
+        role="switch"
+        checked={values[f.key]}
+        onchange={(e) => set(f.key, e.currentTarget.checked)}
+      />
+    {:else if f.type === 'num'}
+      <span class="num">
+        <NumberInput
+          id="set-{f.key}"
+          disabled={off}
+          placeholder={f.def == null ? 'aus' : ''}
+          value={values[f.key]}
+          onvalue={(v) => set(f.key, v)}
+        />
+        {#if f.unit}<span class="unit">{f.unit}</span>{/if}
+      </span>
+    {:else}
+      <select id="set-{f.key}" value={values[f.key]} onchange={(e) => set(f.key, Number(e.currentTarget.value))}>
+        {#each f.options as [value, text]}<option {value}>{text}</option>{/each}
+      </select>
+    {/if}
+    {#if help === f.key}<small>{f.help}</small>{/if}
+    {#each hints.filter((h) => h.key === f.key) as h}<small class="hint">⚠ {h.text}</small>{/each}
+  </div>
+{/snippet}
 
 {#if !values}
   <p class="msg">
@@ -64,74 +125,29 @@
 
   <div class="cols">
     <div class="form">
-      <section class="wide" class:diff={diff.includes('plants')}>
-        <h3>{PLAN.title}</h3>
-        <small>
-          Oben zuerst: Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die freien Felder. Die Quests gibst du ab,
-          danach macht der Bot mit der nächsten der Reihe weiter.
-        </small>
-        <PlanList id="set-plants" entries={values.plants} plants={gardenPlants} onchange={(list) => set('plants', list)} />
-        {#each hints.filter((h) => h.key === 'plants') as h}<small class="hint">⚠ {h.text}</small>{/each}
-      </section>
+      {#each WIDE as g (g.title)}
+        {@const plan = g.fields.find((f) => f.type === 'plan')}
+        {@const off = plan.needs && !values[plan.needs]}
+        <section class="wide" class:diff={diff.includes(plan.key)}>
+          <h3>{g.title}</h3>
+          {#if g.fields.length > 1}
+            <div class="rows">
+              {#each g.fields.filter((f) => f !== plan) as f (f.key)}{@render row(f)}{/each}
+            </div>
+          {/if}
+          <div class:off inert={off}>
+            <small>{plan.help}</small>
+            <PlanList id="set-{plan.key}" entries={values[plan.key]} {...places[plan.key]} onchange={(list) => set(plan.key, list)} />
+          </div>
+          {#each hints.filter((h) => h.key === plan.key) as h}<small class="hint">⚠ {h.text}</small>{/each}
+        </section>
+      {/each}
       {#each COLUMNS as groups}
         <div>
           {#each groups as g (g.title)}
             <section>
               {#if g.fields.length > 1}<h3>{g.title}</h3>{/if}
-              {#each g.fields as f (f.key)}
-                {@const off = f.needs && !values[f.needs]}
-                <div class="row" class:off class:diff={diff.includes(f.key)}>
-                  <div class="text">
-                    <label for="set-{f.key}">{f.label}</label>
-                    {#if f.help}
-                      <button
-                        class="help"
-                        title={f.help}
-                        aria-label="Erklärung zu {f.label}"
-                        aria-expanded={help === f.key}
-                        onclick={() => (help = help === f.key ? '' : f.key)}>?</button
-                      >
-                    {/if}
-                  </div>
-                  {#if f.type === 'bool'}
-                    <input
-                      id="set-{f.key}"
-                      class="switch"
-                      type="checkbox"
-                      role="switch"
-                      checked={values[f.key]}
-                      onchange={(e) => set(f.key, e.currentTarget.checked)}
-                    />
-                  {:else if f.type === 'num'}
-                    <span class="num">
-                      <NumberInput
-                        id="set-{f.key}"
-                        disabled={off}
-                        placeholder={f.def == null ? 'aus' : ''}
-                        value={values[f.key]}
-                        onvalue={(v) => set(f.key, v)}
-                      />
-                      {#if f.unit}<span class="unit">{f.unit}</span>{/if}
-                    </span>
-                  {:else if f.type === 'choice'}
-                    <select id="set-{f.key}" value={values[f.key]} onchange={(e) => set(f.key, Number(e.currentTarget.value))}>
-                      {#each f.options as [value, text]}<option {value}>{text}</option>{/each}
-                    </select>
-                  {:else}
-                    <PlantChips
-                      id="set-{f.key}"
-                      label={f.label}
-                      values={values[f.key]}
-                      names={inGroup(f.group)}
-                      text={plantLabel}
-                      disabled={off}
-                      onchange={(list) => set(f.key, list)}
-                    />
-                  {/if}
-                  {#if help === f.key}<small>{f.help}</small>{/if}
-                  {#each hints.filter((h) => h.key === f.key) as h}<small class="hint">⚠ {h.text}</small>{/each}
-                </div>
-              {/each}
+              {#each g.fields as f (f.key)}{@render row(f)}{/each}
             </section>
           {/each}
         </div>
@@ -222,8 +238,14 @@
     border-left-color: var(--accent);
     background: var(--accent-soft);
   }
-  .row.off {
+  .off {
     opacity: 0.55;
+  }
+  .rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 0 1.6rem;
+    margin-bottom: 0.2rem;
   }
   .text {
     flex: 1 1 0;

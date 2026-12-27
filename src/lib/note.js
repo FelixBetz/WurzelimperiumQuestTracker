@@ -3,20 +3,21 @@
 
 import { formatEntry, parseEntry } from './plan.js';
 
-// Preise im Wasserpflanzen-Shop (Stand 2026-12-24); was fehlt, pflanzt der Bot nur aus dem Regal.
-export const AQUA_SHOP = {
-  'gelbe Teichrose': 13.8,
-  Wassersellerie: 28.36,
-  Krebsschere: 21.22,
-  Rohrkolben: 27.2,
-  Schilfsetzling: 1777,
-  Schilf: 7777,
-};
-
+// wide: geht auf der Seite über die ganze Breite
 export const GROUPS = [
   {
     title: '🌱 Anbauplan',
-    fields: [{ key: 'plants', line: 'plants:', type: 'plan', def: [], label: 'Anbauplan' }],
+    wide: true,
+    fields: [
+      {
+        key: 'plants',
+        line: 'plants:',
+        type: 'plan',
+        def: [],
+        label: 'Anbauplan',
+        help: 'Oben zuerst: Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die freien Felder. Die Quests gibst du ab, danach macht der Bot mit der nächsten der Reihe weiter.',
+      },
+    ],
   },
   {
     title: '🌻 Gärten',
@@ -27,9 +28,18 @@ export const GROUPS = [
   },
   {
     title: '💧 Wassergarten',
+    wide: true,
     fields: [
       { key: 'aqua', line: 'isAqua:', type: 'bool', def: false, label: 'Unkraut entfernen und bepflanzen', help: 'Ernten und gießen macht er immer.' },
-      { key: 'aquaPlants', line: 'aquaPlants:', type: 'plants', group: 'water', def: ['gelbe Teichrose', 'Sumpfdotterblume'], needs: 'aqua', label: 'Wasserpflanzen', help: 'Die ersten zuerst; jede kommt dorthin, wo sie wächst (Wasser oder Rand).' },
+      {
+        key: 'aquaPlants',
+        line: 'aquaPlants:',
+        type: 'plan',
+        def: ['gelbe Teichrose', 'Sumpfdotterblume'],
+        needs: 'aqua',
+        label: 'Anbauplan Wassergarten',
+        help: 'Funktioniert wie der Anbauplan der Gärten. Jede Pflanze wächst nur im Wasser oder nur am Rand, ein Auftrag belegt also nur Felder seines Teils. Fehlende Pflanzen kauft der Bot bis zum Limit.',
+      },
       { key: 'aquaBuyLimit', line: 'aquaBuyLimit:', type: 'num', unit: 'wT', def: 0, spend: true, needs: 'aqua', label: 'Kauft Pflanzen bis', help: 'Je Lauf. 0: nur aus dem Regal.' },
     ],
   },
@@ -75,11 +85,11 @@ export function fromRun(run, names = []) {
   return Object.fromEntries(
     FIELDS.map((f) => {
       const value = known[f.key] ?? f.def;
-      if (f.type !== 'plants' && f.type !== 'plan') return [f.key, value];
+      if (f.type !== 'plan') return [f.key, value];
       return [
         f.key,
         value.map((entry) => {
-          const { name, limit } = f.type === 'plan' ? parseEntry(entry) : { name: entry, limit: null };
+          const { name, limit } = parseEntry(entry);
           return formatEntry({ name: byLower.get(name.toLowerCase()) ?? name, limit });
         }),
       ];
@@ -144,12 +154,12 @@ export function warnings(values, { money = null, known = [], series = [] } = {})
     if (f.key === 'infinityLimit' && money != null && value <= money)
       return warn('Dein Kontostand liegt darüber: Der Bot gibt sofort Geld für offene Infinity-Quests aus.');
     if (f.spend && money != null && value > money) return warn('Das ist mehr als dein Kontostand, also praktisch kein Limit.');
-    if (f.type !== 'plants' && f.type !== 'plan') return [];
+    if (f.type !== 'plan') return [];
     if (!value.length) return f.def.length ? warn(`Ohne Auswahl nimmt der Bot ${f.def.join(' und ')}.`) : warn('Ohne Eintrag bleiben die Gärten nach der Ernte leer.');
-    const entries = f.type === 'plan' ? value.map(parseEntry) : value.map((name) => ({ name, limit: null }));
+    const entries = value.map(parseEntry);
     const wrong = names.size ? entries.filter((e) => !names.has(e.name.toLowerCase())).map((e) => e.name) : [];
     if (wrong.length) return warn(`Kennt der Bot nicht: ${wrong.join(', ')}`);
-    if (f.type === 'plan' && !entries.some((e) => e.limit == null && !series.includes(e.name)))
+    if (!entries.some((e) => e.limit == null && !series.includes(e.name)))
       return warn('Ohne Pflanze für die übrigen Felder bleiben sie leer, sobald für alle Aufträge genug wächst.');
     return [];
   });

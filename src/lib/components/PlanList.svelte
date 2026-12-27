@@ -1,25 +1,29 @@
 <script>
-  // Der Anbauplan: offene Quests zum Anklicken, die Aufträge (Questreihen, Pflanzen mit Menge) in ihrer Reihenfolge mit
+  // Ein Anbauplan (Gärten oder Wassergarten): offene Quests zum Anklicken, die Aufträge (Questreihen, Pflanzen mit Menge) in ihrer Reihenfolge mit
   // Vorschau (plan.js) und die Pflanzen für die übrigen Felder
   import { tick } from 'svelte';
-  import { planGarden, planSeries } from '../data.js';
   import { fmt, fmtWhen } from '../format.js';
   import { findOrder } from '../note.js';
-  import { addOrder, formatEntry, moveTo, planRows, questOffers, splitPlan } from '../plan.js';
+  import { addOrder, emptyFields, formatEntry, moveTo, planRows, questOffers, splitPlan } from '../plan.js';
   import NumberInput from './NumberInput.svelte';
   import PlantChips from './PlantChips.svelte';
   import PlantPicker from './PlantPicker.svelte';
 
-  let { id, entries, plants, onchange } = $props(); // entries: wie in der Notiz ("Bonsai bis 68"); plants: zur Auswahl
+  // entries: wie in der Notiz ("Bonsai bis 68"); plants: zur Auswahl; series, garden: siehe plan.js; grown: wie die Pflanzen
+  // von hier heißen; example: für das Eingabefeld; text: Beschriftung einer Pflanze
+  let { id, entries, plants, series, garden, grown = 'Pflanzen aus den Gärten', example, text, onchange } = $props();
 
   const now = Date.now();
-  const questNr = new Map(planSeries.filter((s) => s.nr != null).map((s) => [s.name, s.nr]));
-  const offers = questOffers(planSeries, planGarden, now);
+  const PARTS = ['im Wasser', 'am Rand'];
+  // Reihen, die nie Pflanzen von hier brauchen, stehen nicht zur Auswahl
+  let questNr = $derived(new Map(series.filter((s) => s.nr != null && (!garden || s.next || Object.keys(s.needs).length)).map((s) => [s.name, s.nr])));
+  let offers = $derived(questOffers(series, garden, now));
   // Mengen gehen nur mit Pflanzen, die mehr bringen als eine
-  const orderNames = [...questNr.keys(), ...plants.filter((n) => (planGarden?.plants[n]?.[1] ?? 2) > 1)];
+  let orderNames = $derived([...questNr.keys(), ...plants.filter((n) => (garden?.plants[n]?.[1] ?? 2) > 1)]);
 
-  let plan = $derived(splitPlan(entries, planSeries.map((s) => s.name)));
-  let rows = $derived(planRows([...plan.orders, ...plan.rest], { series: planSeries, garden: planGarden, now }).slice(0, plan.orders.length));
+  let plan = $derived(splitPlan(entries, series.map((s) => s.name)));
+  let rows = $derived(planRows([...plan.orders, ...plan.rest], { series, garden, now }).slice(0, plan.orders.length));
+  let empty = $derived(plan.rest.length && garden?.fields.length > 1 ? emptyFields(entries, { series, garden, now }) : []);
   let clickable = $derived(offers.filter((o) => !rows.some((r) => r.name === o.name)));
 
   const setOrders = (orders) => onchange([...orders, ...plan.rest]);
@@ -77,9 +81,13 @@
 
   const amounts = (needs) => Object.entries(needs ?? {}).map(([name, n]) => `${fmt(n)} ${name}`).join(', ');
   const STUCK = { level: 'noch nicht freigeschaltet', gain: 'lässt sich nicht vermehren', seeds: 'kein Saatgut' };
+  function stuck({ name, why }) {
+    const [, , , part, price] = garden.plants[name] ?? [];
+    return STUCK[why] + (why === 'seeds' && part != null ? (price == null ? ', nicht im Shop' : ', Kauflimit ist 0') : '');
+  }
   function effort(o) {
     if (o.state === 'ready') return 'liegt im Regal';
-    if (!planGarden) return '';
+    if (!garden) return '';
     if (o.at == null) return o.stuck?.length ? STUCK[o.stuck[0].why] : 'über 4 Monate';
     const days = Math.round((o.at - now) / 86400_000);
     return days < 1 ? 'unter 1 Tag' : days === 1 ? '1 Tag' : `${days} Tage`;
@@ -88,7 +96,7 @@
   const when = (at) =>
     at - now < 48 * 3600_000 ? fmtWhen(at, now) : `am ${new Date(at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}`;
   function forecast(r) {
-    if (r.stuck?.length) return r.stuck.map((s) => `${s.name}: ${STUCK[s.why]}`).join(', ');
+    if (r.stuck?.length) return r.stuck.map((s) => `${s.name}: ${stuck(s)}`).join(', ');
     return r.at == null ? 'dauert über 4 Monate' : `fertig etwa ${when(r.at)}`;
   }
   function handIn(r) {
@@ -106,7 +114,7 @@
       case 'later':
         return 'Steht schon weiter oben';
       case 'none':
-        return `${quest}braucht keine Pflanzen aus den Gärten`;
+        return `${quest}braucht keine ${grown}, ${r.next ? `erst wieder Quest ${r.next.nr} (${amounts(r.next.needs)})` : 'auch später nicht'}`;
       case 'ready':
         return r.kind === 'series' ? `${quest}${handIn(r)}` : 'So viele liegen schon im Regal';
       case 'blocked':
@@ -130,7 +138,7 @@
   <PlantPicker
     {id}
     label="Auftrag tippen: Questreihe oder Pflanze mit Menge"
-    placeholder="oder tippen: bonsai 70, basilikum 12000"
+    placeholder="{clickable.length ? 'oder tippen' : 'Tippen'}: {example}"
     find={(query) => findOrder(orderNames, query).hits}
     text={typedText}
     onpick={typed}
@@ -192,9 +200,18 @@
     label="Pflanzen für die übrigen Felder"
     values={plan.rest}
     names={plants}
+    {text}
     onchange={(rest) => onchange([...plan.orders, ...rest])}
   />
 </div>
+{#each empty as n, part}
+  {#if n > 0}
+    <small class="warn empty-fields">
+      ⚠ {n === 1 ? '1 Feld' : `${n} Felder`} {PARTS[part]} {n === 1 ? 'bleibt' : 'bleiben'} leer: Keine der Pflanzen dafür liegt im Regal oder lässt sich
+      kaufen.
+    </small>
+  {/if}
+{/each}
 
 <style>
   .offers {
@@ -216,6 +233,7 @@
   }
   .typed {
     position: relative; /* daran hängt die Liste der Suche */
+    margin-top: 0.4rem;
     --picker-width: 22rem;
   }
   ol {
@@ -303,6 +321,10 @@
   }
   .warn {
     color: var(--warn);
+  }
+  .empty-fields {
+    display: block;
+    margin-top: 0.2rem;
   }
   .rest {
     display: grid;
