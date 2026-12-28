@@ -54,7 +54,7 @@ export const GROUPS = [
   {
     title: '🐦 Vogelpost',
     fields: [
-      { key: 'birds', line: 'isBirds:', type: 'bool', def: true, label: 'Vogelpost betreiben', help: 'Aufträge abholen, Vögel füttern und losschicken, einen verbrauchten Vogel für wT ersetzen. Nie Coins, Häuser, Ausbauten oder Wettbewerb.' },
+      { key: 'birds', line: 'isBirds:', type: 'bool', def: true, label: 'Vogelpost betreiben', help: 'Aufträge abholen, Vögel füttern und losschicken. In ein leeres Haus kommt der einfache Vogel für 1.000 wT, sobald ein Auftrag für ihn frei ist. Nie Coins, Häuser, Ausbauten oder Wettbewerb.' },
       { key: 'birdBuyLimit', line: 'birdBuyLimit:', type: 'num', unit: 'wT', def: 1000, spend: true, needs: 'birds', label: 'Kauft Pflanzen bis', help: 'Je Lauf für Aufträge und Futter, nur was das Regal neben den Quests nicht übrig hat. Neue Vögel zählen nicht dazu. 0: nur aus dem Regal.' },
     ],
   },
