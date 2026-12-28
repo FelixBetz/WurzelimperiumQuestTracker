@@ -262,6 +262,7 @@
     seasonRewards: '🎟',
     snowball: '❄',
     mine: '⛏',
+    birds: '🐦',
     problem: '⚠',
   };
 
@@ -281,6 +282,7 @@
     seasonRewards: 'seasonpass',
     snowball: 'snowball',
     mine: 'mine',
+    birds: 'birds',
   };
 
   const FROM_MESSAGES = 'Aus den Meldungen des Bots in diesem Lauf';
@@ -302,6 +304,7 @@
     seasonpass: ['🎟', 'Saisonale Reise'],
     snowball: ['❄', 'Schneeballschlacht'],
     mine: ['⛏', 'Mine'],
+    birds: ['🐦', 'Vogelpost'],
     minigames: ['🎲', 'Minispiele'],
     boosters: ['✨', 'Wachstums-Dekos'],
   };
@@ -343,6 +346,7 @@
       st.seasonPass === false ? 'Saisonale Reise aus' : null,
       st.snowball === false ? 'Schneeballschlacht aus' : null,
       st.mine === false ? 'Mine aus' : st.mineBuyLimit != null ? `Mine kauft bis ${fmt(st.mineBuyLimit)} wT Futter` : null,
+      st.birds === false ? 'Vogelpost aus' : st.birdBuyLimit != null ? `Vogelpost kauft bis ${fmt(st.birdBuyLimit)} wT Pflanzen` : null,
       st.aqua == null ? null : st.aqua ? `Wassergarten: ${(st.aquaPlants ?? []).join(', ')}, kauft bis ${fmt(st.aquaBuyLimit)} wT` : 'Wassergarten pflanzt nicht',
       st.bonsaiCutLevel != null ? `Bonsai-Stufe ${st.bonsaiCutLevel} (${(st.bonsaiPrices ?? []).join(', ')})` : null,
     ]
@@ -402,6 +406,15 @@
     if (a.jewelsStarted) add('mine', `${n(a.jewelsStarted)} Schmuck gestartet`, '„Mine: … gestartet (… h)“');
     if (a.mineLayers) add('mine', 'Maulwurf gräbt neue Ebene', '„Mine: Maulwurf gräbt Ebene … (… h)“');
     if (a.pickaxesBought) add('mine', `${n(a.pickaxesBought)} Spitzhacke${a.pickaxesBought > 1 ? 'n' : ''} gekauft`, '„Mine: … gekauft (… wT)“');
+    if (a.birdJobs) {
+      add(
+        'birds',
+        `${n(a.birdJobs)} ${a.birdJobs > 1 ? 'Aufträge' : 'Auftrag'} · ${n(a.birdMoney ?? 0)} wT · ${n(a.birdFeathers ?? 0)} Federn`,
+        '„Vogelpost: Auftrag abgeholt: … wT, … Punkte, … Federn, … XP“',
+      );
+    }
+    if (a.birdsSent) add('birds', `${n(a.birdsSent)} ${a.birdsSent > 1 ? 'Vögel' : 'Vogel'} losgeschickt`, '„Vogelpost: Vogel aus Haus … fliegt mit …“');
+    if (a.birdSpent) add('birds', `${n(a.birdSpent)} wT Einkauf`, '„Vogelpost: … gekauft für … wT“: Pflanzen und neue Vögel');
     if (a.scissorsBought) add('scissorsBought', `${n(a.scissorsBought)} Scheren gekauft`, '„Rebuying … normal scissors“');
     if (a.problems?.length) {
       add(

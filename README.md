@@ -118,6 +118,10 @@ Abbaue, gefütterte Energie (mit dem Geld für zugekauftes Futter), gekaufte Spi
 gestarteten Schmuck und den Maulwurf, wenn er eine neue Ebene gräbt. Der nächste Lauf richtet sich auch nach fertigen
 Feldern, fertigem Schmuck und fertigen Ebenen.
 
+Die Vogelpost betreibt der Bot auch: Das Protokoll zeigt mit 🐦 abgeholte Aufträge (mit wT und Federn), losgeschickte
+Vögel und das Geld für zugekaufte Pflanzen und neue Vögel. Aufträge, die kein Vogel schafft, nennt er nur; abgelehnt werden
+sie im Spiel. Der nächste Lauf richtet sich auch nach der Rückkehr der Vögel.
+
 Der Tab „Einstellungen“ zeigt, was der Bot beim letzten Lauf aus der Notiz im Spiel gelesen hat (`settings` im Live-Stand), mit Schaltern, Limits
 und Pflanzen (mit Suche: `findPlants` in `note.js`), und erzeugt daraus den Text zum Kopieren in die Notiz. Zeilen mit dem Standardwert des Bots
 fehlen darin. Das „?“ hinter einer Zeile erklärt sie. Die Seite selbst ändert nichts am Bot. Alle Zeilen und Standardwerte stehen in `src/lib/note.js`; ein neuer
