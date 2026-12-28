@@ -55,7 +55,7 @@
 
   function harvestTitle(h) {
     if (h.batches) return h.batches.map(batchTitle).join('\n');
-    const lines = [`Erntereif um ${fmtClock(h.at)}`];
+    const lines = [`Erntereif ${fmtWhen(h.at, now)}`];
     if (h.from && fmtClock(h.from) !== fmtClock(h.at)) lines.push(`Erste Felder ab ${fmtClock(h.from)}`);
     if (h.gardens?.length) lines.push(`${h.gardens.length === 1 ? 'Garten' : 'Gärten'} ${h.gardens.join(', ')}`);
     return lines.join('\n');

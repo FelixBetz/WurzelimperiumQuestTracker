@@ -70,7 +70,7 @@ export function harvestsByPlant(list) {
       plant.batches.push(h);
     } else plants.set(h.name, { name: h.name, count: h.count, at: h.at, batches: [h] });
   }
-  return [...plants.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return [...plants.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'de'));
 }
 
 // Nächster Lauf aus dem Live-Stand: { at, key, text, timers: [{ at, key, text, bot, due }] } oder { stopped }.
