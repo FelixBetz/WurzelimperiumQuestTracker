@@ -59,6 +59,20 @@ export const harvestAt = live?.harvestAt ?? {};
 // werden, wie der Bot sie erntet; from = erstes Feld, at = letztes. Ältere status.json ohne das Feld: null.
 export const harvests = live?.harvests ?? null;
 
+// Dieselben Ernten (nach Zeit sortiert) je Pflanze zusammengezählt, die mit den meisten zuerst: [{ name, count, at,
+// batches }]; at = nächste Ernte, batches = alle.
+export function harvestsByPlant(list) {
+  const plants = new Map();
+  for (const h of list) {
+    const plant = plants.get(h.name);
+    if (plant) {
+      plant.count += h.count;
+      plant.batches.push(h);
+    } else plants.set(h.name, { name: h.name, count: h.count, at: h.at, batches: [h] });
+  }
+  return [...plants.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
 // Nächster Lauf aus dem Live-Stand: { at, key, text, timers: [{ at, key, text, bot, due }] } oder { stopped }.
 // at ist der früheste Zeitgeber, um den sich der Bot kümmert; due = schon beim Lauf fällig, aber nicht erledigt
 // (z. B. kein Saatgut), zählt deshalb nicht. bot = false: macht der Bot (noch) nicht selbst.

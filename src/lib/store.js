@@ -12,5 +12,6 @@ export const settings = writable({
   level,
   hideCompleted: true,
   showForecast: true, // Level-Prognose in Kopfzeile und Punkte-Chart
+  growingBy: 'harvest', // „Wächst gerade“ im Bestand: eine Zeile je Ernte ('harvest') oder je Pflanze ('plant')
   chartRange: 'all', // Zeitraum der Charts im Verlauf: 'all' | 'week' | '3m' | '6m' | 'year'
 });

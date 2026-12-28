@@ -44,10 +44,10 @@ export function fmtDuration(minutes) {
   return `${Math.round(m / 1440)} Tage`;
 }
 
-// Bis zu einem Zeitpunkt: "in 2 h 10 min" oder "fertig"
-export function fmtUntil(iso, now) {
+// Bis zu einem Zeitpunkt: "in 2 h 10 min" oder "fertig"; duration = fmtDurationShort: "in 2:10 h"
+export function fmtUntil(iso, now, duration = fmtDuration) {
   const minutes = (new Date(iso).getTime() - now) / 60000;
-  return minutes <= 0 ? 'fertig' : `in ${fmtDuration(minutes)}`;
+  return minutes <= 0 ? 'fertig' : `in ${duration(minutes)}`;
 }
 
 // Uhrzeit: 21:05

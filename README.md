@@ -84,8 +84,10 @@ Reihe, in der Seitenleiste als ⏳ (`cooldowns` im Live-Stand). „Spätestens�
 nennt und der Bot ab der bemerkten Abgabe rechnet.
 
 „Wächst gerade“ im Tab „Bestand“ steht ganz oben und zeigt eine Zeile je Erntegruppe (`harvests` im Live-Stand): Felder einer Pflanze,
-die innerhalb von 6 Minuten reif werden, so wie der Bot sie in einem Lauf erntet, mit den Gärten (G1 bis G4); die Zeit
-ist die des letzten Feldes, der Tooltip nennt das erste.
+die innerhalb von 6 Minuten reif werden, so wie der Bot sie in einem Lauf erntet, mit den Gärten (G1 bis G5); die Zeit
+ist die des letzten Feldes, der Tooltip nennt das erste. „Nach Pflanze“ zählt die Ernten je Pflanze zusammen, die mit
+den meisten zuerst; die Zeit ist dann die der nächsten Ernte, der Tooltip nennt alle. „Ertrag“ ist, was dabei ins Regal
+kommt: Pflanzen mal Ernte je Pflanze (`crops` im Live-Stand).
 
 Wachstums-Dekos (z. B. „Orgelspieler Olaf“, spart 6 h, 48 h Abklingzeit) stehen im Tab
 „Bestand“ mit ihrer Abklingzeit. „Bereit · lohnt“ heißt: Die Deko ist bereit und mindestens

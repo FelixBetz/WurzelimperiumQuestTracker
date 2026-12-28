@@ -11,7 +11,9 @@
     isLocked,
     harvestAt,
     harvests,
+    harvestsByPlant,
     growing,
+    planGarden,
     account,
     boosters,
     boosterState,
@@ -36,8 +38,23 @@
     Object.entries(harvestAt)
       .sort((a, b) => a[1].localeCompare(b[1]))
       .map(([name, at]) => ({ name, count: growing?.[name] ?? 0, at }));
+  const plantList = harvestsByPlant(harvestList);
+  let growingRows = $derived($settings.growingBy === 'plant' ? plantList : harvestList);
+
+  const gardenList = (h) => (h.gardens ?? []).map((g) => `G${g}`).join(' ');
+  // So viel kommt ins Regal; ohne die Pflanzen im Live-Stand (älterer Bot) unbekannt
+  function harvestAmount(h) {
+    const perPlant = planGarden?.plants[h.name]?.[1];
+    return perPlant ? fmt(h.count * perPlant) : '–';
+  }
+
+  function batchTitle(b) {
+    const plants = `${fmt(b.count)} ${b.count === 1 ? 'Pflanze' : 'Pflanzen'}`;
+    return `${fmtWhen(b.at, now)}: ${plants}, Ertrag ${harvestAmount(b)}${b.gardens?.length ? ` (${gardenList(b)})` : ''}`;
+  }
 
   function harvestTitle(h) {
+    if (h.batches) return h.batches.map(batchTitle).join('\n');
     const lines = [`Erntereif um ${fmtClock(h.at)}`];
     if (h.from && fmtClock(h.from) !== fmtClock(h.at)) lines.push(`Erste Felder ab ${fmtClock(h.from)}`);
     if (h.gardens?.length) lines.push(`${h.gardens.length === 1 ? 'Garten' : 'Gärten'} ${h.gardens.join(', ')}`);
@@ -226,18 +243,37 @@
           <button class="head" onclick={() => toggle('growing')} aria-expanded={!collapsed.growing}>
             <span class="icon">🌾</span>
             <span class="label">Wächst gerade</span>
-            <span class="count">{harvestList.length}</span>
+            <span class="count">{growingRows.length}</span>
             <span class="chev">{collapsed.growing ? '▸' : '▾'}</span>
           </button>
           {#if !collapsed.growing}
+            <div class="by">
+              <div class="seg">
+                {#each [['harvest', 'Nach Ernte'], ['plant', 'Nach Pflanze']] as [key, label] (key)}
+                  <button
+                    class:on={$settings.growingBy === key}
+                    aria-pressed={$settings.growingBy === key}
+                    onclick={() => ($settings.growingBy = key)}>{label}</button
+                  >
+                {/each}
+              </div>
+            </div>
             <ul>
-              {#each harvestList as h (`${h.name}:${h.at}`)}
+              <li class="grow cols">
+                <span></span>
+                <span></span>
+                <span>Pflanzen</span>
+                <span>Ertrag</span>
+                <span>{$settings.growingBy === 'plant' ? 'erste reif' : 'reif'}</span>
+              </li>
+              {#each growingRows as h (`${h.name}:${h.at}`)}
                 <li class="grow" title={harvestTitle(h)}>
                   <span class="name">{h.name}</span>
-                  <span class="meta">{h.gardens?.length ? h.gardens.map((g) => `G${g}`).join(' ') : ''}</span>
-                  <span class="amount">{fmt(h.count)}</span>
+                  <span class="meta">{gardenList(h)}</span>
+                  <span class="amount plants">{fmt(h.count)}</span>
+                  <span class="amount">{harvestAmount(h)}</span>
                   <span class="need" class:ok={fmtUntil(h.at, now) === 'fertig'}>
-                    {fmtUntil(h.at, now)}
+                    {fmtUntil(h.at, now, fmtDurationShort)}
                   </span>
                 </li>
               {/each}
@@ -529,8 +565,25 @@
     color: var(--warn);
   }
   li.grow {
-    grid-template-columns: minmax(0, 1fr) auto 64px 96px;
-    column-gap: 0.6rem;
+    grid-template-columns: minmax(0, 1fr) auto 38px 46px 66px;
+    column-gap: 0.5rem;
+  }
+  li.grow.cols {
+    padding-block: 0.1rem 0.15rem;
+    color: var(--muted);
+    font-size: 0.72rem;
+    justify-items: end;
+    white-space: nowrap;
+  }
+  .amount.plants {
+    color: inherit;
+  }
+  .by {
+    padding: 0.45rem 0.9rem 0;
+  }
+  .by .seg button {
+    padding: 0.15rem 0.6rem;
+    font-size: 0.8rem;
   }
   .pill.cost {
     color: var(--warn);
@@ -593,6 +646,9 @@
     li {
       grid-template-columns: minmax(0, 1fr) 50px 70px 74px;
       padding: 0.32rem 0.6rem;
+    }
+    .by {
+      padding-inline: 0.6rem;
     }
   }
 </style>
