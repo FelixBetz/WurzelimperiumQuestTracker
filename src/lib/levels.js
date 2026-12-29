@@ -90,7 +90,12 @@ export const LEVELS = [
 ];
 
 const DAY = 86_400_000;
-const FORECAST_DAYS = 30; // volle Tage für den Schnitt der Prognose
+// Zeiträume der Prognose in vollen Tagen
+const SPANS = [
+  { span: '1 Woche', short: '1W', length: 7 },
+  { span: '2 Wochen', short: '2W', length: 14 },
+  { span: '1 Monat', short: '1M', length: 30 },
+];
 
 // Punkte pro Tag zwischen zwei Tageseinträgen von history.json
 function rate(a, b) {
@@ -100,8 +105,9 @@ function rate(a, b) {
 
 /**
  * Prognose für das nächste Level aus dem Punktestand und history.json (ein Eintrag pro Tag).
- * Gerechnet mit dem Schnitt der letzten 30 vollen Tage (der heutige ist noch nicht vorbei); die Spanne aus der
- * langsamsten und der schnellsten Woche darin. null, wenn es kein nächstes Level gibt oder zu wenig Verlauf.
+ * by: je Zeitraum aus SPANS der Schnitt der letzten vollen Tage (der heutige ist noch nicht vorbei) und wann es damit
+ * so weit ist; ein Zeitraum fehlt, wenn er keine Punkte brachte oder der Verlauf nicht länger ist als beim vorigen.
+ * earliest, latest: Spanne aus der schnellsten und der langsamsten Woche des Monats. null ohne nächstes Level.
  */
 export function levelForecast(level, points, days, now = Date.now()) {
   const next = LEVELS[level]; // LEVELS[level] ist Level level + 1 (Index 0 = Level 1)
@@ -109,21 +115,21 @@ export function levelForecast(level, points, days, now = Date.now()) {
   const [name, need] = next;
   const missing = Math.max(0, need - points);
   const today = new Date(now).toLocaleDateString('sv-SE'); // JJJJ-MM-TT in Ortszeit, wie die Tage in history.json
-  const full = (days ?? []).filter((d) => d.points != null && d.date < today).slice(-FORECAST_DAYS - 1);
-  if (full.length < 2) return { level: level + 1, name, need, missing, perDay: null };
-  const perDay = rate(full[0], full.at(-1));
+  const full = (days ?? []).filter((d) => d.points != null && d.date < today).slice(-SPANS.at(-1).length - 1);
   const weeks = full.slice(7).map((d, i) => rate(full[i], d)).filter((r) => r > 0);
   const at = (r) => (r > 0 ? new Date(now + (missing / r) * DAY) : null);
+  const by = SPANS.map(({ span, short, length }) => {
+    const part = full.slice(-length - 1);
+    const perDay = part.length > 1 ? rate(part[0], part.at(-1)) : null;
+    return { span, short, basedOn: part.length - 1, perDay, days: missing / perDay, at: at(perDay) };
+  }).filter((b, i, all) => b.at && b.basedOn !== all[i - 1]?.basedOn);
   return {
     level: level + 1,
     name,
     need,
     missing,
-    perDay,
-    days: perDay > 0 ? missing / perDay : null,
-    at: at(perDay),
+    by,
     earliest: weeks.length ? at(Math.max(...weeks)) : null,
     latest: weeks.length ? at(Math.min(...weeks)) : null,
-    basedOn: full.length - 1,
   };
 }

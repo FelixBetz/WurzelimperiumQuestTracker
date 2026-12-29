@@ -92,14 +92,12 @@
     const f = forecast;
     if (!f) return '';
     const lines = [`Level ${f.level} ${f.name} ab ${fmt(f.need)} Punkten, es fehlen ${fmt(Math.round(f.missing))}.`];
-    if (f.perDay > 0) {
-      lines.push(`Schnitt der letzten ${f.basedOn} vollen Tage: ${fmt(Math.round(f.perDay))} Punkte pro Tag,`);
-      lines.push(`also in etwa ${fmt(Math.ceil(f.days))} Tagen (${f.at.toLocaleDateString('de-DE')}).`);
-      if (f.earliest && f.latest) {
-        lines.push(`Je nach Woche zwischen ${fmtDay(f.earliest)} und ${f.latest.toLocaleDateString('de-DE')}`);
-      }
-    } else {
-      lines.push('Für eine Prognose fehlen noch Tage im Verlauf.');
+    for (const b of f.by) {
+      lines.push(`${b.span}: Schnitt der letzten ${b.basedOn} vollen Tage ${fmt(Math.round(b.perDay))} Punkte pro Tag,`);
+      lines.push(`also in etwa ${fmt(Math.ceil(b.days))} Tagen (${b.at.toLocaleDateString('de-DE')}).`);
+    }
+    if (f.earliest && f.latest) {
+      lines.push(`Schnellste und langsamste Woche des Monats: ${fmtDay(f.earliest)} bis ${f.latest.toLocaleDateString('de-DE')}`);
     }
     return lines.join('\n');
   });
@@ -268,8 +266,10 @@
       <span class="item" title="Live-Stand nicht erreichbar, eingebauter Stand aus progress.json">Offline</span>
     {/if}
     <span class="item" title="Level, aus dem Live-Stand bzw. progress.json">Lvl {$settings.level ?? '–'}</span>
-    {#if forecast?.at && $settings.showForecast}
-      <span class="item" title={forecastTitle}>🎯 Lvl {forecast.level} ~{fmtDay(forecast.at)}</span>
+    {#if forecast?.by.length && $settings.showForecast}
+      <span class="item" title={forecastTitle}>
+        🎯 Lvl {forecast.level} {forecast.by.map((b) => `${b.short} ~${fmtDay(b.at)}`).join(' · ')}
+      </span>
     {/if}
   </div>
 </header>

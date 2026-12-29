@@ -1,8 +1,9 @@
 <script>
   // Eine Linie über die Zeit, eine Achse. points: [{ date: 'JJJJ-MM-TT', value }]; format: Zahl -> Text.
   // Hover: Fadenkreuz mit Punkt und Tooltip am nächsten Tag.
-  // projection (optional): { date, value, label }: gestrichelte Verlängerung vom letzten Punkt bis zu einem Ziel,
-  // dazu eine Ziellinie mit Beschriftung (z. B. Punkte fürs nächste Level).
+  // projection (optional): { value, label, lines: [{ date, label, color, dash }] }: Ziellinie mit Beschriftung (z. B.
+  // Punkte fürs nächste Level) und je Eintrag in lines eine gestrichelte Verlängerung vom letzten Punkt bis dorthin,
+  // mit Legende; color ist eine CSS-Farbe, dash das Strichmuster (stroke-dasharray).
   // average (optional): Tage für einen gleitenden Mittelwert als zweite Linie; jeder Punkt mittelt die Werte der
   // letzten average Kalendertage; am Anfang des Verlaufs über die Tage, die es schon gibt.
   // levels (optional): [{ value, label, major }] Schwellen als gepunktete Linien (z. B. Stufen der Saisonalen Reise):
@@ -34,9 +35,10 @@
       return { avg, avgDays: Math.round((xs[i] - Math.max(start, first)) / DAY) + 1 };
     });
     const avgYs = avgs.map((a) => a.avg).filter((v) => v != null);
-    const px = projection ? new Date(projection.date).getTime() : null;
+    const lines = projection?.lines ?? [];
+    const ends = lines.map((l) => l.date);
     const x0 = Math.min(...xs);
-    const x1 = Math.max(...xs, px ?? -Infinity);
+    const x1 = Math.max(...xs, ...ends.map((d) => new Date(d).getTime()));
     const lo = Math.min(...ys, ...avgYs);
     const hi = Math.max(...ys, ...avgYs);
     const sorted = [...levels].sort((a, b) => a.value - b.value);
@@ -58,7 +60,7 @@
       return { ...p, avg, avgDays, px: sx(xs[i]), py: sy(p.value), ay: avg == null ? null : sy(avg) };
     });
     const ticks = [0, 0.5, 1].map((t) => y0 + pad + t * (y1 - y0 - 2 * pad));
-    const proj = projection ? { px: sx(px), py: sy(projection.value) } : null;
+    const proj = lines.map((l) => ({ ...l, px: sx(new Date(l.date).getTime()), py: sy(projection.value) }));
     // Liegen die Linien zu eng, bleiben nur die wichtigen (major) und die nächste; Beschriftung nur, wo sie nicht auf
     // der darunter liegenden steht
     const crowded = shown.some((l, i) => i > 0 && sy(shown[i - 1].value) - sy(l.value) < 18);
@@ -72,6 +74,7 @@
     return {
       pts,
       proj,
+      end: [vis.at(-1).date, ...ends].sort().at(-1),
       lvls,
       ticks: ticks.map((v) => ({ v, py: sy(v) })),
       line: pts.map((p) => `${p.px},${p.py}`).join(' '),
@@ -94,6 +97,14 @@
   <figcaption>
     {title}
     {#if geom.avgLine}<span class="legend"><span class="swatch"></span>Mittel über {average} Tage</span>{/if}
+    {#each geom.proj as p (p.label)}
+      <span class="legend">
+        <svg class="key" viewBox="0 0 29 4" aria-hidden="true">
+          <line class="key-line" x1="1" x2="28" y1="2" y2="2" style:stroke={p.color} style:stroke-dasharray={p.dash} />
+        </svg>
+        {p.label}
+      </span>
+    {/each}
   </figcaption>
   <div class="wrap">
     <svg
@@ -108,17 +119,20 @@
         <text class="ylabel" x={PAD.left - 8} y={t.py} dy="0.32em">{format(t.v)}</text>
       {/each}
       <text class="xlabel" x={PAD.left} y={H - 6}>{day(geom.pts[0].date)}</text>
-      <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(projection?.date ?? geom.pts.at(-1).date)}</text>
+      <text class="xlabel end" x={W - PAD.right} y={H - 6}>{day(geom.end)}</text>
       {#each geom.lvls as l (l.value)}
         <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={l.py} y2={l.py} />
         {#if l.label}<text class="glabel" x={PAD.left + 6} y={l.py - 5}>{l.label}</text>{/if}
       {/each}
-      {#if geom.proj}
+      {#if geom.proj.length}
         {@const last = geom.pts.at(-1)}
-        <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={geom.proj.py} y2={geom.proj.py} />
-        <text class="glabel" x={PAD.left + 6} y={geom.proj.py - 5}>{projection.label}</text>
-        <line class="proj" x1={last.px} y1={last.py} x2={geom.proj.px} y2={geom.proj.py} />
-        <circle class="pdot" cx={geom.proj.px} cy={geom.proj.py} r="4" />
+        {@const goal = geom.proj[0].py}
+        <line class="goal" x1={PAD.left} x2={W - PAD.right} y1={goal} y2={goal} />
+        <text class="glabel" x={PAD.left + 6} y={goal - 5}>{projection.label}</text>
+        {#each geom.proj as p (p.label)}
+          <line class="proj" x1={last.px} y1={last.py} x2={p.px} y2={p.py} style:stroke={p.color} style:stroke-dasharray={p.dash} />
+          <circle class="pdot" cx={p.px} cy={p.py} r="4" style:stroke={p.color} />
+        {/each}
       {/if}
       {#if geom.avgLine}
         <polyline class="avg" points={geom.avgLine} />
@@ -193,6 +207,7 @@
     stroke-linecap: round;
   }
   .legend {
+    display: inline-block;
     margin-left: 0.8rem;
     font-weight: 400;
     color: var(--muted);
@@ -206,14 +221,20 @@
     vertical-align: middle;
     background: var(--muted);
   }
+  .key {
+    display: inline-block;
+    width: 29px;
+    height: 4px;
+    margin-right: 0.15rem;
+    vertical-align: middle;
+  }
   .tavg {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
-  .proj {
-    stroke: var(--accent);
+  .proj,
+  .key-line {
     stroke-width: 2;
-    stroke-dasharray: 6 5;
     stroke-linecap: round;
   }
   .goal {
@@ -227,7 +248,6 @@
   }
   .pdot {
     fill: var(--panel);
-    stroke: var(--accent);
     stroke-width: 2;
   }
   .cross {

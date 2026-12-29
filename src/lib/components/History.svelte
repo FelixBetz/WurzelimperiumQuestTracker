@@ -55,13 +55,21 @@
     },
   ]);
 
-  // Punkte: gestrichelt weiter bis zur Schwelle des nächsten Levels (Prognose wie in der Kopfzeile); nur bis
-  // etwa ein Vierteljahr voraus, sonst schrumpft der Verlauf auf einen Strich.
+  // Punkte: gestrichelt weiter bis zur Schwelle des nächsten Levels, je Zeitraum der Prognose eine Linie (wie in der
+  // Kopfzeile); nur bis etwa 120 Tage voraus, sonst schrumpft der Verlauf auf einen Strich.
+  const LOOK = {
+    '1 Woche': { color: 'var(--accent)', dash: '6 5' },
+    '2 Wochen': { color: 'var(--blue)', dash: '2 5' },
+    '1 Monat': { color: 'var(--text)', dash: '12 5' },
+  };
   let projection = $derived.by(() => {
     const f = live && days ? levelForecast(live.level, live.points, days) : null;
-    if (!f?.at || f.days > 120) return null;
-    const when = f.at.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-    return { date: f.at.toLocaleDateString('sv-SE'), value: f.need, label: `Level ${f.level} ${f.name} ~${when}` };
+    const lines = (f?.by ?? []).filter((b) => b.days <= 120).map((b) => ({
+      date: b.at.toLocaleDateString('sv-SE'),
+      label: `${b.span} ~${b.at.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`,
+      ...LOOK[b.span],
+    }));
+    return lines.length ? { value: f.need, label: `Level ${f.level} ${f.name}`, lines } : null;
   });
 
   const points = (metric) =>
