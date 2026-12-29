@@ -1,7 +1,7 @@
 <script>
   import { loadSibling, series as allSeries, progress, live } from '../data.js';
   import { fmt, fmtCompact } from '../format.js';
-  import { levelForecast } from '../levels.js';
+  import { AREAS, areaForecast, levelForecast } from '../levels.js';
   import { settings } from '../store.js';
   import LineChart from './LineChart.svelte';
 
@@ -42,35 +42,67 @@
       }));
   });
 
+  // Prognose fürs nächste Level als Ziel für den Chart: gestrichelt weiter bis zur Schwelle, je Zeitraum eine Linie (wie
+  // in der Kopfzeile); nur bis etwa 120 Tage voraus, sonst schrumpft der Verlauf auf einen Strich.
+  const LOOK = {
+    '1W': { color: 'var(--accent)', dash: '6 5' },
+    '2W': { color: 'var(--blue)', dash: '2 5' },
+    '1M': { color: 'var(--text)', dash: '12 5' },
+  };
+  function project(f, label) {
+    const lines = (f?.missing > 0 ? f.by : []).filter((b) => b.days <= 120).map((b) => ({
+      date: b.at.toLocaleDateString('sv-SE'),
+      label: `${b.span} ~${b.at.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`,
+      ...LOOK[b.short],
+    }));
+    return lines.length ? { value: f.need, label, lines } : null;
+  }
+
+  let player = $derived(live && days ? levelForecast(live.level, live.points, days) : null);
+
+  // Mine, Bonsai und Vogelpost haben ein eigenes Level; das der Mine und der Bonsais steigt erst, wenn man die Punkte im
+  // Spiel einzahlt (spare: was dafür bereitliegt).
+  function areaNote(area, f, unit) {
+    if (!f) return `Level ${area.level}, das höchste.`;
+    const spare = area.spare ? ` (${fmt(area.missing)} fehlen, ${fmt(area.spare)} liegen bereit)` : '';
+    if (area.spare != null && !f.missing) {
+      return `Level ${area.level}: Es reicht für Level ${f.level}, zahle dafür im Spiel ${fmt(area.missing)} ${unit} ein.`;
+    }
+    const todo = `Level ${area.level}: noch ${fmt(f.missing)} ${unit} bis Level ${f.level}${spare}. `;
+    const how = area.spare != null ? 'Das Level steigt erst, wenn du sie im Spiel einzahlst.' : 'Das Level steigt von selbst.';
+    return todo + how + (f.by.length ? '' : ' Eine Prognose gibt es nach zwei vollen Tagen mit Punkten.');
+  }
+  let areas = $derived(
+    AREAS.filter((a) => live?.levels?.[a.key]).map(({ key, name, unit }) => {
+      const f = areaForecast(key, live.levels, days);
+      return {
+        title: `${name}: ${unit}`,
+        value: (d) => d.earned?.[key],
+        format: (v) => fmt(Math.round(v)),
+        projection: project(f, `Level ${f?.level}`),
+        note: areaNote(live.levels[key], f, unit),
+      };
+    }),
+  );
+
   // Kennzahlen mit eigener Achse statt einer Grafik mit zwei Skalen.
   let METRICS = $derived([
     { title: 'Quests erledigt', value: questsDone, format: (v) => fmt(Math.round(v)) },
     { title: 'Wurzeltaler', value: (d) => d.money, format: (v) => fmtCompact(v), average: 7 },
-    { title: 'Punkte', value: (d) => d.points, format: (v) => fmtCompact(v) },
+    {
+      title: 'Punkte',
+      value: (d) => d.points,
+      format: (v) => fmtCompact(v),
+      projection: project(player, `Level ${player?.level} ${player?.name}`),
+    },
     {
       title: 'Reise-Punkte',
       value: (d) => (d.season && d.season === season ? d.seasonPoints : null),
       format: (v) => fmt(Math.round(v)),
       levels: seasonLevels,
     },
+    ...areas,
   ]);
-
-  // Punkte: gestrichelt weiter bis zur Schwelle des nächsten Levels, je Zeitraum der Prognose eine Linie (wie in der
-  // Kopfzeile); nur bis etwa 120 Tage voraus, sonst schrumpft der Verlauf auf einen Strich.
-  const LOOK = {
-    '1 Woche': { color: 'var(--accent)', dash: '6 5' },
-    '2 Wochen': { color: 'var(--blue)', dash: '2 5' },
-    '1 Monat': { color: 'var(--text)', dash: '12 5' },
-  };
-  let projection = $derived.by(() => {
-    const f = live && days ? levelForecast(live.level, live.points, days) : null;
-    const lines = (f?.by ?? []).filter((b) => b.days <= 120).map((b) => ({
-      date: b.at.toLocaleDateString('sv-SE'),
-      label: `${b.span} ~${b.at.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`,
-      ...LOOK[b.span],
-    }));
-    return lines.length ? { value: f.need, label: `Level ${f.level} ${f.name}`, lines } : null;
-  });
 
   const points = (metric) =>
     (days ?? []).filter((d) => metric.value(d) != null).map((d) => ({ date: d.date, value: metric.value(d) }));
@@ -106,7 +138,7 @@
         >
       {/each}
     </div>
-    <label class="chk" title="Prognose fürs nächste Level in der Kopfzeile und gestrichelt im Punkte-Chart">
+    <label class="chk" title="Prognose fürs nächste Level in der Kopfzeile und gestrichelt in den Charts">
       <input
         type="checkbox"
         checked={$settings.showForecast}
@@ -128,15 +160,18 @@
     <div class="grid">
       {#each METRICS as m (m.title)}
         {#if visible(m).length >= 2}
-          <LineChart
-            points={points(m)}
-            {from}
-            title={m.title}
-            format={m.format}
-            average={m.average ?? 0}
-            levels={m.levels ?? []}
-            projection={m.title === 'Punkte' && $settings.showForecast ? projection : null}
-          />
+          <div>
+            <LineChart
+              points={points(m)}
+              {from}
+              title={m.title}
+              format={m.format}
+              average={m.average ?? 0}
+              levels={m.levels ?? []}
+              projection={$settings.showForecast ? m.projection : null}
+            />
+            {#if m.note}<p class="note">{m.note}</p>{/if}
+          </div>
         {/if}
       {/each}
     </div>
@@ -216,6 +251,10 @@
   .grid {
     display: grid;
     gap: 1.2rem;
+  }
+  .grid .note {
+    margin: 0.3rem 0 0;
+    font-size: 0.82rem;
   }
   details {
     margin-top: 1rem;

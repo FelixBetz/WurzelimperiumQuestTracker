@@ -69,7 +69,11 @@ Dazu eine Prognose fürs nächste Level (🎯): Punkte-Schwellen aus `src/lib/le
 mit dem Schnitt der letzten 7, 14 und 30 vollen Tage aus `history.json` („1 Woche“, „2 Wochen“,
 „1 Monat“, in der Kopfzeile kurz 1W, 2W, 1M), im Tooltip mit Spanne aus der schnellsten und langsamsten
 Woche des Monats. Im Chart „Punkte“ verlängert je Zeitraum eine gestrichelte Linie den Verlauf bis zur
-Schwelle (nur bis etwa 120 Tage voraus). Im Chart „Wurzeltaler“ zeigt eine graue
+Schwelle (nur bis etwa 120 Tage voraus). Ist der Verlauf kürzer als der Zeitraum, nennt die Legende die Tage,
+die es gibt („8 Tage“). Dieselbe Prognose haben die Charts von Mine (Minenhelme), Bonsai (Zenpunkte) und
+Vogelpost (XP); sie zeigen alles bisher Verdiente (`earned` in `history.json`), `levels` in `status.json` nennt Level
+und Rest. Bei Mine und Bonsai steigt das Level erst, wenn man die Punkte im Spiel einzahlt; die Prognose zählt mit,
+was dafür schon bereitliegt. Im Chart „Wurzeltaler“ zeigt eine graue
 Linie den gleitenden Mittelwert über 7 Tage; in den ersten Tagen des Verlaufs mittelt sie über die
 Tage, die es schon gibt (der Tooltip nennt die Zahl). Der Chart „Reise-Punkte“ zeigt die Punkte der Saisonalen Reise,
 nur für die laufende Saison (ab 2026-12-06 im Verlauf), mit den Stufen als gepunktete Linien: die erreichten im

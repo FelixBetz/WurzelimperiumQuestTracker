@@ -97,23 +97,27 @@ const SPANS = [
   { span: '1 Monat', short: '1M', length: 30 },
 ];
 
-// Punkte pro Tag zwischen zwei Tageseinträgen von history.json
+// Bereiche mit eigenem Level (levels in status.json, earned je Tag in history.json). unit: was das Level steigen lässt
+export const AREAS = [
+  { key: 'mine', name: 'Mine', unit: 'Minenhelme' },
+  { key: 'bonsai', name: 'Bonsai', unit: 'Zenpunkte' },
+  { key: 'birds', name: 'Vogelpost', unit: 'XP' },
+];
+
+// Punkte pro Tag zwischen zwei Tageseinträgen { date, points }
 function rate(a, b) {
   const days = (new Date(b.date) - new Date(a.date)) / DAY;
   return days > 0 ? (b.points - a.points) / days : null;
 }
 
 /**
- * Prognose für das nächste Level aus dem Punktestand und history.json (ein Eintrag pro Tag).
+ * Wann die fehlenden Punkte da sind, aus den Tagen von history.json als { date, points } (ein Eintrag pro Tag).
  * by: je Zeitraum aus SPANS der Schnitt der letzten vollen Tage (der heutige ist noch nicht vorbei) und wann es damit
  * so weit ist; ein Zeitraum fehlt, wenn er keine Punkte brachte oder der Verlauf nicht länger ist als beim vorigen.
- * earliest, latest: Spanne aus der schnellsten und der langsamsten Woche des Monats. null ohne nächstes Level.
+ * Reicht der Verlauf nicht für den ganzen Zeitraum, heißt er nach den Tagen, die es gibt ("8 Tage").
+ * earliest, latest: Spanne aus der schnellsten und der langsamsten Woche des Monats.
  */
-export function levelForecast(level, points, days, now = Date.now()) {
-  const next = LEVELS[level]; // LEVELS[level] ist Level level + 1 (Index 0 = Level 1)
-  if (!next || points == null) return null;
-  const [name, need] = next;
-  const missing = Math.max(0, need - points);
+function forecast(missing, days, now) {
   const today = new Date(now).toLocaleDateString('sv-SE'); // JJJJ-MM-TT in Ortszeit, wie die Tage in history.json
   const full = (days ?? []).filter((d) => d.points != null && d.date < today).slice(-SPANS.at(-1).length - 1);
   const weeks = full.slice(7).map((d, i) => rate(full[i], d)).filter((r) => r > 0);
@@ -121,15 +125,37 @@ export function levelForecast(level, points, days, now = Date.now()) {
   const by = SPANS.map(({ span, short, length }) => {
     const part = full.slice(-length - 1);
     const perDay = part.length > 1 ? rate(part[0], part.at(-1)) : null;
-    return { span, short, basedOn: part.length - 1, perDay, days: missing / perDay, at: at(perDay) };
+    const basedOn = part.length - 1;
+    const name = basedOn < length ? `${basedOn} ${basedOn === 1 ? 'Tag' : 'Tage'}` : span;
+    return { span: name, short, basedOn, perDay, days: missing / perDay, at: at(perDay) };
   }).filter((b, i, all) => b.at && b.basedOn !== all[i - 1]?.basedOn);
   return {
-    level: level + 1,
-    name,
-    need,
-    missing,
     by,
     earliest: weeks.length ? at(Math.max(...weeks)) : null,
     latest: weeks.length ? at(Math.min(...weeks)) : null,
   };
+}
+
+/** Prognose für das nächste Level des Spielers aus dem Punktestand und history.json; null ohne nächstes Level. */
+export function levelForecast(level, points, days, now = Date.now()) {
+  const next = LEVELS[level]; // LEVELS[level] ist Level level + 1 (Index 0 = Level 1)
+  if (!next || points == null) return null;
+  const [name, need] = next;
+  const missing = Math.max(0, need - points);
+  return { level: level + 1, name, need, missing, ...forecast(missing, days, now) };
+}
+
+/**
+ * Prognose für das nächste Level eines Bereichs aus AREAS. levels: aus status.json. missing: was noch zu verdienen ist;
+ * was schon bereitliegt (spare), zählt mit, obwohl es erst nach dem Einzahlen im Spiel wirkt. need: die Schwelle auf
+ * der Skala des insgesamt Verdienten (earned), also auch mit dem, was für anderes ausgegeben wurde.
+ * null, wenn es den Bereich nicht gibt oder das höchste Level erreicht ist.
+ */
+export function areaForecast(key, levels, days, now = Date.now()) {
+  const area = levels?.[key];
+  if (!(area?.missing > 0)) return null;
+  const rest = area.missing - (area.spare ?? 0);
+  const missing = Math.max(0, rest);
+  const points = (days ?? []).map((d) => ({ date: d.date, points: d.earned?.[key] }));
+  return { level: area.level + 1, need: area.earned + rest, missing, ...forecast(missing, points, now) };
 }
