@@ -90,6 +90,7 @@ export const LEVELS = [
 ];
 
 const DAY = 86_400_000;
+const FORECAST_DAYS = 30; // volle Tage für den Schnitt der Prognose
 
 // Punkte pro Tag zwischen zwei Tageseinträgen von history.json
 function rate(a, b) {
@@ -99,7 +100,7 @@ function rate(a, b) {
 
 /**
  * Prognose für das nächste Level aus dem Punktestand und history.json (ein Eintrag pro Tag).
- * Gerechnet mit dem Schnitt der letzten 14 vollen Tage (der heutige ist noch nicht vorbei); die Spanne aus der
+ * Gerechnet mit dem Schnitt der letzten 30 vollen Tage (der heutige ist noch nicht vorbei); die Spanne aus der
  * langsamsten und der schnellsten Woche darin. null, wenn es kein nächstes Level gibt oder zu wenig Verlauf.
  */
 export function levelForecast(level, points, days, now = Date.now()) {
@@ -108,7 +109,7 @@ export function levelForecast(level, points, days, now = Date.now()) {
   const [name, need] = next;
   const missing = Math.max(0, need - points);
   const today = new Date(now).toLocaleDateString('sv-SE'); // JJJJ-MM-TT in Ortszeit, wie die Tage in history.json
-  const full = (days ?? []).filter((d) => d.points != null && d.date < today).slice(-15);
+  const full = (days ?? []).filter((d) => d.points != null && d.date < today).slice(-FORECAST_DAYS - 1);
   if (full.length < 2) return { level: level + 1, name, need, missing, perDay: null };
   const perDay = rate(full[0], full.at(-1));
   const weeks = full.slice(7).map((d, i) => rate(full[i], d)).filter((r) => r > 0);

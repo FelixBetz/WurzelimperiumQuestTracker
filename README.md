@@ -66,7 +66,7 @@ die Filter alle Tage im Zeitraum) und `history.json`
 (Charts, „Verlauf“: ein Eintrag pro Tag). Die Kopfzeile zeigt Wurzeltaler, Punkte, die
 nächste Ernte und den geplanten nächsten Lauf; sie warnt, wenn der 15 Minuten überfällig ist.
 Dazu eine Prognose fürs nächste Level (🎯): Punkte-Schwellen aus `src/lib/levels.js`, gerechnet
-mit dem Schnitt der letzten 14 vollen Tage aus `history.json`, im Tooltip mit Spanne aus der
+mit dem Schnitt der letzten 30 vollen Tage aus `history.json`, im Tooltip mit Spanne aus der
 langsamsten und schnellsten Woche. Im Chart „Punkte“ verlängert eine gestrichelte Linie den
 Verlauf bis zur Schwelle (nur bis etwa 120 Tage voraus). Im Chart „Wurzeltaler“ zeigt eine graue
 Linie den gleitenden Mittelwert über 7 Tage; in den ersten Tagen des Verlaufs mittelt sie über die
