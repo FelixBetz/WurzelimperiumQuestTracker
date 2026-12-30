@@ -136,10 +136,16 @@ export function findPlants(names, query) {
     .map(([, name]) => name);
 }
 
-// Eingabe für einen Auftrag im Anbauplan, "bonsai 70" oder "basilikum bis 12.000": { hits, limit (null: keine Zahl) }
+// Eingabe für einen Auftrag im Anbauplan: { hits, limit: bis zu dieser Quest oder so viele im Regal, count: so viele
+// anpflanzen (null: so nicht gemeint) }. "basilikum bis 12.000" ist limit, "34 zwiebel" und "zwiebel +34" sind count,
+// "zwiebel 34" kann beides heißen.
 export function findOrder(names, query) {
-  const [, name, limit] = query.trim().match(/^(.*?)(?:\s+bis)?(?:\s+(\d[\d.]*))?$/i);
-  return { hits: findPlants(names, name), limit: limit ? Number(limit.replaceAll('.', '')) : null };
+  const q = query.trim();
+  const numberFirst = q.match(/^(?<number>\d[\d.]*)\s*[x×]?(?:\s+(?<name>.*?)(?:\s+(?:an)?pflanzen)?)?$/i);
+  const match = numberFirst ?? q.match(/^(?<name>.*?)(?:(?<how>\s*\+\s*|\s+bis\s+|\s+)(?<number>\d[\d.]*)|\s*\+|\s+bis)?$/i);
+  const { name = '', number, how = '+' } = match.groups;
+  const value = number ? Number(number.replaceAll('.', '')) : null;
+  return { hits: findPlants(names, name), limit: how.trim() === '+' ? null : value, count: /bis/i.test(how) ? null : value || null };
 }
 
 // Eine Zeile, die ohne eine andere nichts bewirkt (needs), und diese ist aus (-1: Auswahl "aus")

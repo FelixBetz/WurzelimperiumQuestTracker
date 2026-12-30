@@ -138,7 +138,11 @@ Honig, sagt die Seite das und nennt die Pflanzen, die es tun (`beePlants` im Liv
 Der Anbauplan darin ist eine Liste von Aufträgen, oben zuerst: Questreihen (endlos oder bis zu einer Quest) und Pflanzen mit Menge (bis so viele im
 Regal liegen). Ist für einen Auftrag genug im Regal oder schon gepflanzt, bekommt der nächste die Felder; die übrigen füllen die Pflanzen in der Zeile
 darunter, in der Notiz stehen sie immer am Ende. Offene Quests kommen mit einem Klick in den Plan, alles andere durch Tippen („bonsai 70“,
-„basilikum 12000“, `findOrder` in `note.js`), die Reihenfolge ändert man durch Ziehen (am Handy mit Pfeilen). Unter jedem Auftrag steht, was noch fehlt
+„basilikum bis 12000“, `findOrder` in `note.js`). „34 zwiebel“ oder „zwiebel +34“ heißt: genau 34 Stück anpflanzen, gleich als Nächstes. Die Notiz kennt
+nur Mengen im Regal, darum rechnet die Seite das Ziel aus (`limitToPlant` in `plan.js`): was im Regal liegt und schon wächst, plus 34-mal die Ernte ohne
+das Saatgut; bei 4 Zwiebeln je Pflanze also 102 mehr als jetzt. Liegt zu wenig Saatgut im Regal und der Bot kauft es dazu, können es ein paar Pflanzen
+weniger werden. Verlangt die Saisonale Reise, eine bestimmte Pflanze anzupflanzen, und der Plan tut das noch nicht, steht die Aufgabe mit ihrer Frist
+als Knopf über dem Eingabefeld (`plantTasks` in `plan.js`), ein Klick macht daraus denselben Auftrag. Die Reihenfolge ändert man durch Ziehen (am Handy mit Pfeilen). Unter jedem Auftrag steht, was noch fehlt
 und wann er etwa fertig ist: `src/lib/plan.js` entscheidet wie `plan.py` im Bot und spielt damit die nächsten Wochen
 durch (Regal, was gerade wächst, `crops` im Live-Stand mit Wachstumszeit, Ernte, Feldern und Preis je Pflanze und dem gemessenen Effekt des Gießens). Fehlende Pflanzen kauft der Bot je Lauf bis zum Limit (`gardenBuyLimit:`, ohne die Zeile keine); die Vorschau rechnet das mit. Die Zeiten sind Schätzungen: ohne
 Wachstums-Dekos und ohne die Quest, die nach der nächsten Abgabe dazukommt. Eine Änderung an der Reihenfolge der Entscheidungen gehört in beide Dateien.

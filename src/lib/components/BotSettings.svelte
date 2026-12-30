@@ -1,7 +1,7 @@
 <script>
   import { live, planGarden, planPond, planSeries, pondSeries, stock } from '../data.js';
   import { FIELDS, GROUPS, changed, fromRun, isOff, toNote, warnings } from '../note.js';
-  import { splitPlan } from '../plan.js';
+  import { plantTasks, splitPlan } from '../plan.js';
   import { unsaved } from '../store.js';
   import NumberInput from './NumberInput.svelte';
   import PlanList from './PlanList.svelte';
@@ -39,21 +39,24 @@
     values = { ...values, [key]: value };
     copied = '';
   }
+  const tasksFor = (type, plants) => plantTasks(live?.seasonPass?.tasks, type, plants, Date.now());
   // Was PlanList über den Ort eines Anbauplans braucht
   let places = $derived({
     plants: {
       series: planSeries,
       garden: planGarden && { ...planGarden, limit: values?.gardenBuyLimit ?? 0 },
       plants: plantable('garden', live?.crops),
-      example: 'bonsai 70, basilikum 12000',
+      tasks: tasksFor('plant', plantable('garden', live?.crops)),
+      example: 'bonsai 70, 34 zwiebel',
       text: (name) => plantText(name, live?.crops),
     },
     aquaPlants: {
       series: pondSeries,
       garden: planPond && { ...planPond, limit: values?.aquaBuyLimit ?? 0 },
       plants: plantable('water', live?.aqua),
+      tasks: tasksFor('waterplant', plantable('water', live?.aqua)),
       grown: 'Wasserpflanzen',
-      example: 'mine 5, gelbe teichrose 5800',
+      example: 'mine 5, 20 rohrkolben',
       text: (name) => plantText(name, live?.aqua, ['Wasser, ', 'Rand, ']),
     },
   });

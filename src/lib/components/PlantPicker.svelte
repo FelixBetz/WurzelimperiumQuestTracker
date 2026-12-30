@@ -2,7 +2,7 @@
   // Suchfeld mit Vorschlägen: tippen, mit den Pfeiltasten oder der Maus wählen; danach ist es bereit für die nächste
   import { findPlants } from '../note.js';
 
-  // find(Eingabe) liefert die Vorschläge, text(Vorschlag, Eingabe) ihre Beschriftung. Gibt onpick(Vorschlag, Eingabe) einen
+  // find(Eingabe) liefert die Vorschläge (Namen oder Objekte), text(Vorschlag, Eingabe) ihre Beschriftung. Gibt onpick(Vorschlag, Eingabe) einen
   // Text zurück, bleibt er im Feld stehen: Da fehlt noch etwas.
   let {
     id,

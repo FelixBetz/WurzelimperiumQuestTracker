@@ -4,14 +4,14 @@
   import { tick } from 'svelte';
   import { fmt, fmtWhen } from '../format.js';
   import { findOrder } from '../note.js';
-  import { addOrder, emptyFields, formatEntry, moveTo, planRows, questOffers, splitPlan } from '../plan.js';
+  import { addOrder, emptyFields, formatEntry, limitToPlant, moveTo, plantFirst, planRows, questOffers, splitPlan } from '../plan.js';
   import NumberInput from './NumberInput.svelte';
   import PlantChips from './PlantChips.svelte';
   import PlantPicker from './PlantPicker.svelte';
 
   // entries: wie in der Notiz ("Bonsai bis 68"); plants: zur Auswahl; series, garden: siehe plan.js; grown: wie die Pflanzen
-  // von hier heißen; example: für das Eingabefeld; text: Beschriftung einer Pflanze
-  let { id, entries, plants, series, garden, grown = 'Pflanzen aus den Gärten', example, text, onchange } = $props();
+  // von hier heißen; example: für das Eingabefeld; text: Beschriftung einer Pflanze; tasks: siehe plantTasks in plan.js
+  let { id, entries, plants, series, garden, tasks = [], grown = 'Pflanzen aus den Gärten', example, text, onchange } = $props();
 
   const now = Date.now();
   const PARTS = ['im Wasser', 'am Rand'];
@@ -25,23 +25,39 @@
   let rows = $derived(planRows([...plan.orders, ...plan.rest], { series, garden, now }).slice(0, plan.orders.length));
   let empty = $derived(plan.rest.length && garden?.fields.length > 1 ? emptyFields(entries, { series, garden, now }) : []);
   let clickable = $derived(offers.filter((o) => !rows.some((r) => r.name === o.name)));
+  let openTasks = $derived(
+    tasks.filter((t) => garden?.plants[t.name] && orderNames.includes(t.name) && !rows.some((r) => r.name === t.name && r.toPlant >= t.count)),
+  );
 
   const setOrders = (orders) => onchange([...orders, ...plan.rest]);
   const add = (name, limit = null) => setOrders(addOrder(plan.orders, { name, limit }));
+  const plantNow = (name, count) => setOrders(plantFirst(plan.orders, { name, limit: limitToPlant(name, count, garden) }));
   const setLimit = (i, limit) => setOrders(plan.orders.with(i, formatEntry({ name: rows[i].name, limit })));
   const remove = (i) => setOrders(plan.orders.toSpliced(i, 1));
   const move = (from, gap) => setOrders(moveTo(plan.orders, from, gap));
 
-  // Tippen: "bonsai 70", "basilikum 12000". Ein Text als Antwort bleibt im Feld stehen: Da fehlt noch etwas.
+  // Tippen: "bonsai 70", "34 zwiebel" (so viele anpflanzen), "basilikum bis 12000". Vorschläge: { name, limit, count (nur
+  // beim Anpflanzen) }; "zwiebel 34" bietet beides an, vorn steht, was mit dem Regal von jetzt etwas bewirkt.
+  const inStock = (name) => garden?.stock[name] ?? 0;
+  function choices(query) {
+    const { hits, limit, count } = findOrder(orderNames, query);
+    return hits.flatMap((name) => {
+      const until = count != null && limit == null ? [] : [{ name, limit }];
+      if (count == null || questNr.has(name) || !garden?.plants[name]) return until;
+      const plant = { name, count, limit: limitToPlant(name, count, garden) };
+      return limit > inStock(name) ? [...until, plant] : [plant, ...until];
+    });
+  }
+  // Ein Text als Antwort bleibt im Feld stehen: Da fehlt noch etwas.
   const isPast = (name, limit) => limit != null && limit < questNr.get(name);
-  function typed(name, query) {
-    const { limit } = findOrder(orderNames, query);
+  function typed({ name, limit, count }, query) {
+    if (count) return void plantNow(name, count);
     if (isPast(name, limit)) return query;
     if (!questNr.has(name) && limit == null) return `${name} `;
     add(name, limit);
   }
-  function typedText(name, query) {
-    const { limit } = findOrder(orderNames, query);
+  function typedText({ name, limit, count }) {
+    if (count) return `${fmt(count)} ${name} anpflanzen (jetzt ${fmt(inStock(name))} im Regal, dann ${fmt(limit)})`;
     if (!questNr.has(name)) return limit == null ? `${name}: wie viele? Zahl dahinter` : `${name} bis ${fmt(limit)} im Regal`;
     if (isPast(name, limit)) return `📜 ${name} ist schon bei Quest ${questNr.get(name)}`;
     return `📜 ${name} ${limit == null ? `endlos, ab Quest ${questNr.get(name)}` : `bis Quest ${limit}`}`;
@@ -104,6 +120,10 @@
     if (others) return `Pflanzen liegen im Regal, dazu braucht sie noch ${others}`;
     return `alles im Regal, abgeben kannst du sie ${r.until ? `ab ${fmtWhen(r.until, now)}` : 'jetzt'}`;
   }
+  function planting(r) {
+    if (r.toPlant == null) return '';
+    return r.toPlant ? `, noch ${fmt(r.toPlant)} anpflanzen` : ', genug gepflanzt';
+  }
   function info(r) {
     const quest = r.kind === 'series' && r.nr != null ? `Quest ${r.nr}: ` : '';
     switch (r.state) {
@@ -120,11 +140,19 @@
       case 'blocked':
         return `${quest}fehlen ${amounts(r.missing)} · kommt in den nächsten 4 Monaten nicht dran`;
       default:
-        return r.missing ? `${quest}fehlen ${amounts(r.missing)} · ${forecast(r)}` : quest.replace(': ', '');
+        return r.missing ? `${quest}fehlen ${amounts(r.missing)}${planting(r)} · ${forecast(r)}` : quest.replace(': ', '');
     }
   }
 </script>
 
+{#if openTasks.length}
+  <div class="offers">
+    <small>Saisonale Reise, ein Klick setzt die Aufgabe nach oben in den Plan.</small>
+    {#each openTasks as t}
+      <button title="{fmt(t.points)} Punkte" onclick={() => plantNow(t.name, t.count)}>+ {fmt(t.count)} {t.name} anpflanzen <span>bis {fmtWhen(t.endsAt, now)}</span></button>
+    {/each}
+  </div>
+{/if}
 {#if clickable.length}
   <div class="offers">
     <small>Offene Quests, ein Klick nimmt sie in den Plan. Dahinter: Dauer, wenn nur sie angebaut wird.</small>
@@ -139,7 +167,7 @@
     {id}
     label="Auftrag tippen: Questreihe oder Pflanze mit Menge"
     placeholder="{clickable.length ? 'oder tippen' : 'Tippen'}: {example}"
-    find={(query) => findOrder(orderNames, query).hits}
+    find={choices}
     text={typedText}
     onpick={typed}
   />

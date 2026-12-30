@@ -30,6 +30,30 @@ export function addOrder(orders, order) {
   return at < 0 ? [...orders, formatEntry(order)] : orders.with(at, formatEntry(order));
 }
 
+// "34 zwiebel" soll gleich drankommen, also nach oben; eine größere Menge derselben Pflanze bleibt weiter unten stehen
+export function plantFirst(orders, order) {
+  const others = orders.map(parseEntry).filter((e) => e.name !== order.name || e.limit > order.limit);
+  return [order, ...others].map(formatEntry);
+}
+
+// Aufgaben der Saisonalen Reise (live.seasonPass.tasks), für die noch Pflanzen in den Plan müssen: [{ name, count, points,
+// endsAt }]. type: "plant" (Gärten) oder "waterplant" (Wassergarten); names: die Pflanzen von dort. Welche Pflanze gemeint
+// ist, steht nur im Text: "34× Zwiebel pflanzen".
+export function plantTasks(tasks, type, names, now) {
+  return (tasks ?? [])
+    .filter((t) => t.type === type && !t.bot && t.done < t.count && new Date(t.endsAt).getTime() > now)
+    .map((t) => ({ name: names.find((n) => t.text === `${t.count}× ${n} pflanzen`), count: t.count - t.done, points: t.points, endsAt: t.endsAt }))
+    .filter((t) => t.name);
+}
+
+// Was im Regal liegt und noch dazukommt, wenn alles geerntet ist, was wächst
+const expected = (name, { plants, stock, growing }) =>
+  growing.filter((g) => g.name === name).reduce((sum, g) => sum + g.count * plants[name][1], stock[name] ?? 0);
+
+// Die Grenze ("bis so viele im Regal"), mit der der Bot noch genau count Stück anpflanzt: Jede Pflanze kostet eine als
+// Saatgut und bringt ihre Ernte. Kauft er Saatgut dazu, liegt mehr im Regal, und es können ein paar weniger werden.
+export const limitToPlant = (name, count, garden) => expected(name, garden) + count * (garden.plants[name][1] - 1);
+
 // Verschiebt einen Eintrag in die Lücke gap (0 = ganz nach oben, Länge = ans Ende)
 export function moveTo(list, from, gap) {
   const to = gap > from ? gap - 1 : gap;
@@ -167,8 +191,8 @@ function forecast(goals, garden, now) {
 }
 
 // Die Einträge für die Anzeige: [{ name, limit, kind: 'series' | 'plant' | 'unknown', state, nr (Quest), missing: { Name:
-// Menge }, others, next, until (wie planSeries, null nach Ablauf), stuck: [{ name, why: 'level' | 'gain' | 'seeds' }], at (ms)
-// }]. series: planSeries oder pondSeries aus data.js; garden: null = der Bot hat noch keine Gartendaten geliefert, dann
+// Menge }, toPlant (so viele pflanzt der Bot bei einer Pflanze mit Menge noch), others, next, until (wie planSeries, null
+// nach Ablauf), stuck: [{ name, why: 'level' | 'gain' | 'seeds' }], at (ms) }]. series: planSeries oder pondSeries aus data.js; garden: null = der Bot hat noch keine Gartendaten geliefert, dann
 // ohne Mengen und Zeiten. state:
 // unknown | done (Reihe oder letzte Quest erledigt) | later (Reihe steht weiter oben) | none (Quest ohne Pflanzen von hier) |
 // ready (alle Pflanzen liegen im Regal) | open | blocked (ein Eintrag davor füllt alle Felder) | fill (füllt den Rest) | idle (kommt
@@ -198,7 +222,9 @@ export function planRows(entries, { series, garden, now }) {
       const why = !garden.plants[name] ? 'level' : garden.plants[name][1] <= 1 ? 'gain' : !seeds(name) ? 'seeds' : null;
       return why ? [{ name, why }] : [];
     });
-    return { ...row, state: at == null && !planted && !stuck.length ? 'blocked' : 'open', missing, stuck, at };
+    const gain = quest ? 0 : (garden.plants[row.name]?.[1] ?? 1) - 1;
+    const toPlant = gain > 0 ? Math.max(0, Math.ceil((row.limit - expected(row.name, garden)) / gain)) : null;
+    return { ...row, state: at == null && !planted && !stuck.length ? 'blocked' : 'open', missing, toPlant, stuck, at };
   });
 }
 
