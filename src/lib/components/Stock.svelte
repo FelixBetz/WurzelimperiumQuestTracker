@@ -21,6 +21,8 @@
     parkRound,
     bonsai,
     bonsaiPerDay,
+    mushrooms,
+    live,
   } from '../data.js';
   import { settings } from '../store.js';
   import { fmt, fmtCompact, fmtUntil, fmtClock, fmtWhen, fmtDuration, fmtDurationShort } from '../format.js';
@@ -86,6 +88,13 @@
   // Bonsais: Verdienst pro Tag im Schnitt der letzten Tage
   const perDay = bonsaiPerDay(bonsai);
   const oneDigit = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+  // Pilzzucht: der Pilz, der wächst, oder was zum Starten des nächsten fehlt
+  const mushroom = mushrooms?.growing;
+  const nextMushroom = mushrooms?.next;
+  const mushroomsMissing = nextMushroom ? Math.max(0, nextMushroom.amount - nextMushroom.have) : 0;
+  const sporesMissing = live?.levels?.mushrooms?.missing;
+  const CARE = { water: 'Gegossen', light: 'Gewärmt', fertilize: 'Gedüngt' };
 
   // Karten je Gruppe; 'tank' ist der Honig, der noch im Bienengarten liegt und
   // erst abgefüllt werden muss (für Quests zählt nur das Regal).
@@ -378,6 +387,67 @@
                   <span class="amount">{fmtWhen(d.at, now)}</span>
                 </li>
               {/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
+      {#if mushrooms && !query && !onlyNeeded}
+        <section class="card">
+          <button class="head" onclick={() => toggle('mushrooms')} aria-expanded={!collapsed.mushrooms}>
+            <span class="icon">🍄</span>
+            <span class="label">Pilzzucht</span>
+            <span class="count">Level {mushrooms.level}</span>
+            <span class="chev">{collapsed.mushrooms ? '▸' : '▾'}</span>
+          </button>
+          {#if !collapsed.mushrooms}
+            <ul>
+              {#if mushroom}
+                <li class="park total" title={fmtUntil(mushroom.ripeAt, now)}>
+                  <span class="name">Monster-{mushroom.name}</span>
+                  <span class="amount">reif {fmtWhen(mushroom.ripeAt, now)}</span>
+                </li>
+                <li class="park" title={`Höchstens ${fmt(mushroom.maxSize)}. Er wächst nur durch Wasser, Wärme und Dünger.`}>
+                  <span class="name">Größe</span>
+                  <span class="amount">{fmt(mushroom.size)}</span>
+                </li>
+                <li class="park" title="So viel gäbe es bei der Ernte für die jetzige Größe">
+                  <span class="name">Ernte bisher</span>
+                  <span class="amount">+{fmt(mushroom.reward.money)} wT</span>
+                </li>
+                <li class="park">
+                  <span class="name">Punkte dazu</span>
+                  <span class="amount">+{fmt(mushroom.reward.points)}</span>
+                </li>
+                <li class="park">
+                  <span class="name">Sporen dazu</span>
+                  <span class="amount">+{fmt(mushroom.reward.spores)}</span>
+                </li>
+                {#each mushroom.care as c (c.kind)}
+                  <li class="park next" title={fmtUntil(c.until, now)}>
+                    <span class="name">{CARE[c.kind]}, wirkt bis</span>
+                    <span class="amount">{fmtWhen(c.until, now)}</span>
+                  </li>
+                {/each}
+              {:else if nextMushroom}
+                <li class="park total">
+                  <span class="name">Es wächst kein Pilz</span>
+                  <span class="amount"></span>
+                </li>
+                <li class="park">
+                  <span class="name">{nextMushroom.name} im Regal</span>
+                  <span class="amount">{fmt(nextMushroom.have)} von {fmt(nextMushroom.amount)}</span>
+                </li>
+                {#if mushroomsMissing && nextMushroom.price}
+                  <li class="park" title="Der Bot kauft sie nur, wenn das Limit für alle reicht (Einstellungen, „Kauft Pilze bis“)">
+                    <span class="name">Der Rest im Shop</span>
+                    <span class="amount">etwa {fmt(Math.ceil(mushroomsMissing * nextMushroom.price))} wT</span>
+                  </li>
+                {/if}
+              {/if}
+              <li class="park next" title="Sporen gibst du im Spiel aus: für das Level und für bessere Pflege">
+                <span class="name">Sporen{sporesMissing ? `, bis Level ${mushrooms.level + 1} fehlen ${fmt(sporesMissing)}` : ''}</span>
+                <span class="amount">{fmt(mushrooms.spores)}</span>
+              </li>
             </ul>
           {/if}
         </section>

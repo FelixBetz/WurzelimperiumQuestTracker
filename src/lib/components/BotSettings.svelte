@@ -14,7 +14,7 @@
   const needs = Object.fromEntries(planSeries.map((s) => [s.name, Object.keys(s.needs)]));
   const WIDE = GROUPS.filter((g) => g.wide);
   const NARROW = GROUPS.filter((g) => !g.wide);
-  const COLUMNS = [NARROW.slice(0, 3), NARROW.slice(3)];
+  const COLUMNS = [NARROW.slice(0, 4), NARROW.slice(4)];
 
   // Was der letzte Lauf aus der Notiz gelesen hat; ein neuer Lauf lädt die Seite neu (App.svelte)
   const before = live?.settings ? fromRun(live.settings, known) : null;

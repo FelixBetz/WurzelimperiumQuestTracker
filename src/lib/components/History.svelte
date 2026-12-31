@@ -60,8 +60,8 @@
 
   let player = $derived(live && days ? levelForecast(live.level, live.points, days) : null);
 
-  // Mine, Bonsai und Vogelpost haben ein eigenes Level; das der Mine und der Bonsais steigt erst, wenn man die Punkte im
-  // Spiel einzahlt (spare: was dafür bereitliegt).
+  // Mine, Bonsai, Vogelpost und Pilzzucht haben ein eigenes Level; außer bei der Vogelpost steigt es erst, wenn man die
+  // Punkte im Spiel einzahlt (spare: was dafür bereitliegt).
   function areaNote(area, f, unit) {
     if (!f) return `Level ${area.level}, das höchste.`;
     const spare = area.spare ? ` (${fmt(area.missing)} fehlen, ${fmt(area.spare)} liegen bereit)` : '';

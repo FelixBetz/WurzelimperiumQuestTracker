@@ -70,9 +70,9 @@ mit dem Schnitt der letzten 7, 14 und 30 vollen Tage aus `history.json` („1 Wo
 „1 Monat“, in der Kopfzeile kurz 1W, 2W, 1M), im Tooltip mit Spanne aus der schnellsten und langsamsten
 Woche des Monats. Im Chart „Punkte“ verlängert je Zeitraum eine gestrichelte Linie den Verlauf bis zur
 Schwelle (nur bis etwa 120 Tage voraus). Ist der Verlauf kürzer als der Zeitraum, nennt die Legende die Tage,
-die es gibt („8 Tage“). Dieselbe Prognose haben die Charts von Mine (Minenhelme), Bonsai (Zenpunkte) und
-Vogelpost (XP); sie zeigen alles bisher Verdiente (`earned` in `history.json`), `levels` in `status.json` nennt Level
-und Rest. Bei Mine und Bonsai steigt das Level erst, wenn man die Punkte im Spiel einzahlt; die Prognose zählt mit,
+die es gibt („8 Tage“). Dieselbe Prognose haben die Charts von Mine (Minenhelme), Bonsai (Zenpunkte),
+Vogelpost (XP) und Pilzzucht (Sporen); sie zeigen alles bisher Verdiente (`earned` in `history.json`), `levels` in `status.json` nennt Level
+und Rest. Bei Mine, Bonsai und Pilzzucht steigt das Level erst, wenn man die Punkte im Spiel einzahlt; die Prognose zählt mit,
 was dafür schon bereitliegt. Im Chart „Wurzeltaler“ zeigt eine graue
 Linie den gleitenden Mittelwert über 7 Tage; in den ersten Tagen des Verlaufs mittelt sie über die
 Tage, die es schon gibt (der Tooltip nennt die Zahl). Der Chart „Reise-Punkte“ zeigt die Punkte der Saisonalen Reise,
@@ -101,7 +101,8 @@ Wachstums-Dekos (z. B. „Orgelspieler Olaf“, spart 6 h, 48 h Abklingzeit) ste
 „Stadtpark erneuern“ im selben Tab rechnet vor, was es kostet, alle Dekos einmal zu erneuern, was die Kasse bis zu
 ihrem Ablauf bringt und was übrig bleibt; darunter steht, wann welcher Teil dran ist (`park` im Live-Stand).
 „Bonsai pro Tag“ zeigt den Verdienst im Schnitt der letzten 10 vollen Tage, die Kosten der Scheren, wann der Bot welche nachkauft und wann welcher Bonsai fertig wird
-(`bonsai` im Live-Stand).
+(`bonsai` im Live-Stand). „Pilzzucht“ zeigt den Pilz, der gerade wächst, mit seiner Größe, dem, was die Ernte jetzt
+brächte, und bis wann die letzte Pflege wirkt; wächst keiner, steht dort, was zum Starten fehlt (`mushrooms` im Live-Stand).
 
 Die Infinity-Quest (ab Level 22, bis Quest 500) steht oben im Tab „Nächste Quests“: erledigte
 Quests von 500, die aktuelle Quest mit Regal, Abgegebenem und Restkosten, und ob sie offen ist,
@@ -128,6 +129,10 @@ Feldern, fertigem Schmuck und fertigen Ebenen.
 Die Vogelpost betreibt der Bot auch: Das Protokoll zeigt mit 🐦 abgeholte Aufträge (mit wT und Federn), losgeschickte
 Vögel und das Geld für zugekaufte Pflanzen und neue Vögel. Aufträge, die kein Vogel schafft, nennt er nur; abgelehnt werden
 sie im Spiel. Der nächste Lauf richtet sich auch nach der Rückkehr der Vögel.
+
+Die Pilzzucht (Monsterpilzzucht) betreibt der Bot ebenso: Das Protokoll zeigt mit 🍄 geerntete und gestartete Pilze, die
+Pflege und das Geld für zugekaufte Pilze. Ihre Questreihe steht wie die der Bonsais mit dem Abgegebenen und dem Cooldown im
+Tracker und lässt sich im Anbauplan wählen.
 
 Der Tab „Einstellungen“ zeigt, was der Bot beim letzten Lauf aus der Notiz im Spiel gelesen hat (`settings` im Live-Stand), mit Schaltern, Limits
 und Pflanzen (mit Suche: `findPlants` in `note.js`), und erzeugt daraus den Text zum Kopieren in die Notiz. Zeilen mit dem Standardwert des Bots

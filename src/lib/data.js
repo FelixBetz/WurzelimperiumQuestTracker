@@ -94,6 +94,7 @@ export const TIMER_ICON = {
   season: '🎟',
   mine: '⛏',
   birds: '🐦',
+  mushrooms: '🍄',
 };
 
 // Wachstums-Dekos (Booster) aus dem Live-Stand: [{ garden, name, reduction, cooldown, readyAt, plants,
@@ -147,6 +148,11 @@ export function bonsaiPerDay(b) {
     scissorDays: cuts ? Math.max(0, b.scissors.left - b.scissors.buyBelow) / cuts : null,
   };
 }
+
+// Pilzzucht aus dem Live-Stand: { growing: { name, size, maxSize, reward: { points, money, spores } (wenn er jetzt reif wäre),
+// ripeAt, care: [{ kind: 'water' | 'light' | 'fertilize', until }] } oder null, next: { name, amount, have, price } = der
+// beste freigeschaltete Pilz, solange keiner wächst, level, spores }; null ohne Pilzzucht.
+export const mushrooms = live?.mushrooms ?? null;
 
 // Fortschritt = pro Reihe die Anzahl erledigter Quests. Read-only: kommt aus
 // src/data/progress.json; Reihen, die der Bot auslesen kann, überschreibt der
@@ -763,7 +769,7 @@ export const earnedRewards = (() => {
 })();
 
 // Für den Anbauplan (plan.js): die Reihen, deren Quests der Bot bepflanzen kann (SERIES in plan.py), mit der aktuellen
-// Quest und dem, was ihr noch fehlt: [{ name, nr (null: Reihe fertig), last, needs: { Pflanze von hier: Menge }, others: {
+// Quest und dem, was ihr noch fehlt: [{ name, nr (null: Reihe fertig oder gesperrt), last, needs: { Pflanze von hier: Menge }, others: {
 // Name: Menge } = nicht von hier und nicht (oder nicht bekannt) im Regal, next: { nr, needs } = die nächste Quest danach, die
 // Pflanzen von hier braucht, oder null, until: Ende des Cooldowns oder null }]. Hier: die Gärten oder der Wassergarten.
 const PLAN_SERIES = [
@@ -777,11 +783,12 @@ const PLAN_SERIES = [
   'bienengarten',
   'mine',
   'wassergarten',
+  'monsterpilzzucht',
 ];
 const seriesFor = (plants) =>
   PLAN_SERIES.map((id) => {
     const s = seriesById.get(id);
-    const [quest, ...later] = openQuests(s, progress);
+    const [quest, ...later] = isLocked(s) ? [] : openQuests(s, progress);
     const nameOf = (r) => stockNameByKey.get(resolveStockKey(r.item)) ?? r.item;
     const needs = {};
     const others = {};

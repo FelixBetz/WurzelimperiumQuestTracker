@@ -102,6 +102,7 @@ export const AREAS = [
   { key: 'mine', name: 'Mine', unit: 'Minenhelme' },
   { key: 'bonsai', name: 'Bonsai', unit: 'Zenpunkte' },
   { key: 'birds', name: 'Vogelpost', unit: 'XP' },
+  { key: 'mushrooms', name: 'Pilzzucht', unit: 'Sporen' },
 ];
 
 // Punkte pro Tag zwischen zwei Tageseinträgen { date, points }

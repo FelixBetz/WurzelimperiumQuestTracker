@@ -59,6 +59,13 @@ export const GROUPS = [
     ],
   },
   {
+    title: '🍄 Pilzzucht',
+    fields: [
+      { key: 'mushrooms', line: 'isMushrooms:', type: 'bool', def: true, label: 'Pilzzucht betreiben', help: 'Reifen Pilz ernten, den nächsten starten und ihn pflegen, sobald es wieder geht. Die Pflege kostet je Art und 8 Stunden 200 bis 600 wT. Nie Coins oder Sporen; Level, bessere Pflege und Quests machst du.' },
+      { key: 'mushroomBuyLimit', line: 'mushroomBuyLimit:', type: 'num', unit: 'wT', def: 0, needs: 'mushrooms', label: 'Kauft Pilze bis', help: 'Für den Start eines Monsterpilzes, also etwa einmal in 7 Tagen: Er braucht 1.300 Champignons, die kosten im Shop zusammen rund 42.000 wT. Reicht das Limit nicht für alle, kauft der Bot keine. 0: nur aus dem Regal.' },
+    ],
+  },
+  {
     title: '🌳 Park, Bienen und Bonsai',
     fields: [
       { key: 'park', line: 'isPark:', type: 'bool', def: false, label: 'Stadtpark', help: 'Kasse leeren und abgelaufene Dekos neu kaufen.' },

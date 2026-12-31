@@ -263,6 +263,7 @@
     snowball: '❄',
     mine: '⛏',
     birds: '🐦',
+    mushrooms: '🍄',
     problem: '⚠',
   };
 
@@ -283,6 +284,7 @@
     snowball: 'snowball',
     mine: 'mine',
     birds: 'birds',
+    mushrooms: 'mushrooms',
   };
 
   const FROM_MESSAGES = 'Aus den Meldungen des Bots in diesem Lauf';
@@ -305,6 +307,7 @@
     snowball: ['❄', 'Schneeballschlacht'],
     mine: ['⛏', 'Mine'],
     birds: ['🐦', 'Vogelpost'],
+    mushrooms: ['🍄', 'Pilzzucht'],
     minigames: ['🎲', 'Minispiele'],
     boosters: ['✨', 'Wachstums-Dekos'],
   };
@@ -347,6 +350,7 @@
       st.snowball === false ? 'Schneeballschlacht aus' : null,
       st.mine === false ? 'Mine aus' : st.mineBuyLimit != null ? `Mine kauft bis ${fmt(st.mineBuyLimit)} wT Futter` : null,
       st.birds === false ? 'Vogelpost aus' : st.birdBuyLimit != null ? `Vogelpost kauft bis ${fmt(st.birdBuyLimit)} wT Pflanzen` : null,
+      st.mushrooms === false ? 'Pilzzucht aus' : st.mushroomBuyLimit != null ? `Pilzzucht kauft bis ${fmt(st.mushroomBuyLimit)} wT Pilze` : null,
       st.aqua == null ? null : st.aqua ? `Wassergarten: ${(st.aquaPlants ?? []).join(', ')}, kauft bis ${fmt(st.aquaBuyLimit)} wT` : 'Wassergarten pflanzt nicht',
       st.bonsaiCutLevel != null ? `Bonsai-Stufe ${st.bonsaiCutLevel} (${(st.bonsaiPrices ?? []).join(', ')})` : null,
     ]
@@ -415,6 +419,16 @@
     }
     if (a.birdsSent) add('birds', `${n(a.birdsSent)} ${a.birdsSent > 1 ? 'Vögel' : 'Vogel'} losgeschickt`, '„Vogelpost: Vogel aus Haus … fliegt mit …“');
     if (a.birdSpent) add('birds', `${n(a.birdSpent)} wT Einkauf`, '„Vogelpost: … gekauft für … wT“: Pflanzen und neue Vögel');
+    if (a.mushroomsHarvested) {
+      add(
+        'mushrooms',
+        `Pilz geerntet · ${n(a.mushroomPoints ?? 0)} Punkte · ${n(a.mushroomMoney ?? 0)} wT · ${n(a.mushroomSpores ?? 0)} Sporen`,
+        '„Pilzzucht: … geerntet: Größe …, … Punkte, … wT, … Sporen“',
+      );
+    }
+    if (a.mushroomsStarted) add('mushrooms', 'Pilz gestartet', '„Pilzzucht: … gestartet mit …“');
+    if (a.mushroomCare) add('mushrooms', `${n(a.mushroomCare)}× gepflegt · ${n(a.mushroomCareMoney)} wT`, '„Pilzzucht: … gegossen, gewärmt oder gedüngt für … wT“');
+    if (a.mushroomSpent) add('mushrooms', `${n(a.mushroomSpent)} wT Einkauf`, '„Pilzzucht: … gekauft für … wT“: Pilze zum Starten');
     if (a.scissorsBought) add('scissorsBought', `${n(a.scissorsBought)} Scheren gekauft`, '„Rebuying … normal scissors“');
     if (a.problems?.length) {
       add(
