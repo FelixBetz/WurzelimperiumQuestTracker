@@ -151,7 +151,8 @@ export function bonsaiPerDay(b) {
 
 // Pilzzucht aus dem Live-Stand: { growing: { name, size, maxSize, reward: { points, money, spores } (wenn er jetzt reif wäre),
 // ripeAt, care: [{ kind: 'water' | 'light' | 'fertilize', until }] } oder null, next: { name, amount, have, price } = der
-// beste freigeschaltete Pilz, solange keiner wächst, level, spores }; null ohne Pilzzucht.
+// beste freigeschaltete Pilz, solange keiner wächst (have: was das Regal neben den offenen Quests übrig hat), level,
+// spores }; null ohne Pilzzucht.
 export const mushrooms = live?.mushrooms ?? null;
 
 // Fortschritt = pro Reihe die Anzahl erledigter Quests. Read-only: kommt aus

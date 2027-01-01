@@ -433,8 +433,8 @@
                   <span class="name">Es wächst kein Pilz</span>
                   <span class="amount"></span>
                 </li>
-                <li class="park">
-                  <span class="name">{nextMushroom.name} im Regal</span>
+                <li class="park" title="Was die offenen Quests brauchen, hebt der Bot auf">
+                  <span class="name">{nextMushroom.name} frei im Regal</span>
                   <span class="amount">{fmt(nextMushroom.have)} von {fmt(nextMushroom.amount)}</span>
                 </li>
                 {#if mushroomsMissing && nextMushroom.price}
