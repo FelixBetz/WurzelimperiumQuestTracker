@@ -424,7 +424,7 @@ function neededAmount(r) {
 // geführt werden (z. B. Riegel, Wurzeltaler), fehlen.
 const stockNameByKey = new Map(Object.keys(stockData.items ?? {}).map((name) => [stockKey(name), name]));
 
-// Bonsai, Park und Bienen nehmen Teillieferungen: Was für die aktuelle Quest schon abgegeben ist, kommt aus dem
+// Bonsai, Park, Bienen, Pilzzucht und Mine nehmen Teillieferungen: Was für die aktuelle Quest schon abgegeben ist, kommt aus dem
 // Live-Stand (live.sent: { seriesId: { quest, items: { Name: Menge } } }) und fehlt nicht mehr.
 // Map { quest.id: Map { stockKey: Menge } }, nur wenn die Questnummer zum Fortschritt passt.
 const sentByQuest = (() => {
@@ -552,7 +552,8 @@ export const infinity = (() => {
 
 // Jahresquestreihe im Wurzeltal aus dem Live-Stand (live.yearQuest): eine Quest je Monat, nur in ihrem Monat
 // lösbar. Der Bot liest sie nur und gibt nichts ab. quests = [{ nr, starts, done, reward: { money, points },
-// needs: [{ name, amount, have }] }], current = Nummer der Quest dieses Monats, endsAt = deren Ende.
+// needs: [{ name, amount, have }] }], current = Nummer der Quest dieses Monats, endsAt = deren Ende. Spätere Quests
+// nennt das Spiel noch nicht, ihre needs sind leer.
 export const yearQuest = (() => {
   const y = live?.yearQuest;
   if (!y?.quests?.length) return null;
@@ -608,6 +609,7 @@ export function stockTitle(r) {
     ? ` · Stand ${new Date(stockData.updatedAt).toLocaleString('de-DE')}`
     : '';
   const nf = (n) => n.toLocaleString('de-DE');
+  if (r.stock == null) return `Abgegeben: ${nf(r.sent ?? 0)} von ${nf(r.needed)}${updated}`; // liegt in keinem Regal
   const shared =
     r.stock !== r.stockTotal ? ` · Regal gesamt ${nf(r.stockTotal)}, Rest nach früheren Quests der Reihe` : '';
   const sent = r.sent ? `Abgegeben: ${nf(r.sent)} · ` : '';

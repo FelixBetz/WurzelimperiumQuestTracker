@@ -3,7 +3,8 @@
   import { stockTitle } from "../data.js";
 
   // r = Quest-Anforderung aus questShopCost (mit stock und needed).
-  // Schon abgegebene Mengen (Bonsai, Park, Bienen) zählen wie im Spiel mit: abgegeben + Regal von Bedarf.
+  // Schon abgegebene Mengen zählen wie im Spiel mit: abgegeben + Regal von Bedarf. Erz und Edelsteine der Mine liegen in
+  // keinem Regal (stock = null), dort zeigt die Leiste nur das Abgegebene.
   let { r } = $props();
   let have = $derived(r.stock + (r.sent ?? 0));
   let pct = $derived(
@@ -18,7 +19,7 @@
 <span class="stock" class:enough class:partial={!enough && have > 0} title={stockTitle(r)}>
   <span class="bar"><span class="fill" style:width="{pct}%"></span></span>
   {#if r.sent}<span class="amount">📤 {fmt(r.sent)}</span>{/if}
-  <span class="amount">📦 {fmt(r.stock)}</span>
+  {#if r.stock != null}<span class="amount">📦 {fmt(r.stock)}</span>{/if}
   <span class="pct">{pctLabel}</span>
   <!-- was die fehlende Menge im Shop kostet (fehlt × Stückpreis) -->
   {#if !enough && r.restTotal}<span class="rest">{fmtShort(r.restTotal)} wT</span>{/if}

@@ -13,7 +13,9 @@
     return () => clearInterval(t);
   });
 
-  const pct = sp?.stepTo ? Math.round(((sp.points - sp.stepFrom) / (sp.stepTo - sp.stepFrom)) * 100) : 100;
+  // Der Balken zeigt wie „Stufe x/y“ die ganze Reise, die angefangene Stufe anteilig
+  const part = sp?.stepTo ? (sp.points - sp.stepFrom) / (sp.stepTo - sp.stepFrom) : 0;
+  const pct = sp ? Math.min(100, Math.round(((sp.step + part) / sp.steps) * 100)) : 0;
   const day = (iso) => new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
 
   // Prognose, wenn jede Aufgabe erledigt wird: die offenen zählen noch für heute, ab morgen kommen jeden Tag

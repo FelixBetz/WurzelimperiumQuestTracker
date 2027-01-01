@@ -18,6 +18,8 @@
     <span class="reqs">
       {#each shop.requirements as r, i (r.item + i)}
         <Requirement {r} showStock={!done} />
+      {:else}
+        <span class="unknown">noch nicht bekannt</span>
       {/each}
     </span>
 
@@ -63,7 +65,7 @@
       {/if}
 
       {#if quest.rewards.length === 0}
-        <span class="reward">–</span>
+        {#if quest.requirements.length}<span class="reward">–</span>{/if}
       {:else}
         {#each quest.rewards as r, i (i)}
           <span class="reward">{rewardIcon(r)} {rewardLabel(r)}</span>
@@ -137,6 +139,10 @@
     grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr));
     gap: 0.25rem;
     min-width: 0;
+  }
+  .unknown {
+    color: var(--muted);
+    font-size: 0.85rem;
   }
   .rewards {
     margin-left: auto;

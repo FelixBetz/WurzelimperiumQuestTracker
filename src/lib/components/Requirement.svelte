@@ -5,6 +5,9 @@
   // Ein Quest-Gegenstand als Kachel. Bestand nur bei offenen Quests anzeigen.
   let { r, showStock = true } = $props();
 
+  let known = $derived(showStock && (r.stock != null || r.sent > 0)); // Bestand oder Abgegebenes bekannt
+  let ready = $derived(known && (r.stock ?? 0) + (r.sent ?? 0) >= r.needed);
+
   function itemCostTitle(r) {
     if (!r.hasPrice) return "";
     const base =
@@ -18,16 +21,16 @@
   }
 </script>
 
-<span class="req" class:ready={showStock && r.stock != null && r.stock + (r.sent ?? 0) >= r.needed}>
+<span class="req" class:ready>
   <span
     class="name"
     title={r.hasPrice ? `${fmt(r.total)} wT · ${itemCostTitle(r)}` : ""}
     ><b>{fmt(r.amount)}</b> {r.item}</span
   >
-  {#if !r.hasPrice && !r.isCurrency && !r.isCraftOnly}
+  {#if !r.hasPrice && !r.isCurrency && !r.isCraftOnly && !ready}
     <span class="cost" title="Kein Shop-Preis gefunden">?</span>
   {/if}
-  {#if showStock && r.stock != null}<StockBar {r} />{/if}
+  {#if known}<StockBar {r} />{/if}
 </span>
 
 <style>
